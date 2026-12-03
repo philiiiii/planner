@@ -2,7 +2,14 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6cbd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Lebensplaner · 8 Schritte</title>
 <style>
 :root{
@@ -74,7 +81,7 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;
 .sidelinks .meta{line-height:1.5}
 /* time grid */
 .tg{flex:1;min-height:0;display:flex;flex-direction:column}
-.tg-head,.tg-all,.tg-body-inner{display:grid;grid-template-columns:56px repeat(var(--n),minmax(0,1fr))}
+.tg-head,.tg-all,.tg-body-inner{display:grid;grid-template-columns:var(--gut,56px) repeat(var(--n),minmax(0,1fr))}
 .tg-head{border-bottom:1px solid var(--line);padding-right:var(--sbw,0px)}
 .tg-head .dh{padding:6px 8px;cursor:pointer;border-left:1px solid var(--line2)}
 .tg-head .dh:hover{background:var(--line2)}
@@ -90,11 +97,11 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;
 .hours div:first-child{visibility:hidden}
 .col{position:relative;border-left:1px solid var(--line2);height:calc(var(--hourH) * 24);
   background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% var(--hourH),
-             linear-gradient(var(--line2) 1px,transparent 1px) 0 calc(var(--hourH)/2)/100% var(--hourH);cursor:cell;touch-action:none}
+             linear-gradient(var(--line2) 1px,transparent 1px) 0 calc(var(--hourH)/2)/100% var(--hourH);cursor:cell}
 .col.today{background-color:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .ev{position:absolute;border-radius:4px;padding:2px 6px 2px 7px;font-size:12px;line-height:1.3;overflow:hidden;cursor:pointer;
   border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel));color:var(--ink);
-  box-shadow:0 0 0 1px var(--panel);user-select:none;touch-action:none}
+  box-shadow:0 0 0 1px var(--panel);user-select:none}
 .ev:hover{background:color-mix(in srgb,var(--c) 26%,var(--panel))}
 .ev .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev .tm{color:var(--muted);font-size:11px}
@@ -106,7 +113,7 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;
   background:color-mix(in srgb,var(--c) 16%,var(--panel));border-left:3px solid var(--c)}
 .chip:hover{background:color-mix(in srgb,var(--c) 26%,var(--panel))}
 .chip.solid{background:var(--c);color:#fff;border-left-color:var(--c)}
-.ghost{position:absolute;left:2px;right:2px;background:var(--sel);border:1px solid var(--accent);border-radius:4px;font-size:12px;padding:2px 6px;pointer-events:none;z-index:4}
+.dragghost{position:absolute;left:2px;right:2px;background:var(--sel);border:1px solid var(--accent);border-radius:4px;font-size:12px;padding:2px 6px;pointer-events:none;z-index:4}
 .nowline{position:absolute;left:-1px;right:0;height:2px;background:var(--now);z-index:3;pointer-events:none}
 .nowline::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--now)}
 /* month */
@@ -191,8 +198,83 @@ td:first-child{font-weight:600;width:150px;padding-top:12px}
 .rate button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .warnbar{background:color-mix(in srgb,var(--warn) 12%,var(--panel));color:var(--warn);padding:6px 14px;font-size:13px;flex:none}
 @media (max-width:1100px){.myday{display:none}.myday.force{display:block;position:fixed;right:0;top:46px;bottom:0;z-index:20;box-shadow:-8px 0 24px #0003}}
-@media (max-width:760px){.side{display:none}.addrow,.grid2{grid-template-columns:1fr}
-  table,tbody,tr,td,th{display:block}thead{display:none}td:first-child{width:auto}.toolbar .lbl{font-size:14px}}
+.apptabs .ic{display:none}
+.fab{display:none}
+.tg-body,.mv{touch-action:pan-y}
+@media (pointer:coarse){
+  input[type=text],input[type=time],input[type=date],textarea,select{font-size:16px}  /* kein Auto-Zoom auf iOS */
+  .kbd{display:none}
+  .ev .rz{display:none}
+}
+/* ---------- Handy ---------- */
+@media (max-width:760px){
+  :root{--navH:58px}
+  .side{display:none}.addrow,.grid2{grid-template-columns:1fr}
+  table,tbody,tr,td,th{display:block}thead{display:none}td:first-child{width:auto}
+  .topbar{padding:0 12px;padding-top:env(safe-area-inset-top);height:calc(46px + env(safe-area-inset-top))}
+  .filebtn{max-width:52vw}
+  /* Navigation als Leiste unten */
+  .apptabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);
+    height:calc(var(--navH) + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);gap:0;overflow:visible}
+  .apptabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--muted);border-radius:0;padding:4px 0;font-size:11px}
+  .apptabs button:hover{background:none;color:var(--muted)}
+  .apptabs button.on{background:none;color:var(--accent);font-weight:600}
+  .apptabs .ic{display:block;font-size:20px;line-height:1.1;filter:grayscale(1);opacity:.7}
+  .apptabs button.on .ic{filter:none;opacity:1}
+  .apptabs .tl{font-size:0}
+  .apptabs .tl::after{content:attr(data-short);font-size:11px}
+  #app{padding-bottom:calc(var(--navH) + env(safe-area-inset-bottom))}
+  .warnbar{font-size:12px;padding:6px 12px}
+  /* Kalender-Werkzeugleiste in zwei Zeilen */
+  .toolbar{padding:6px 8px;gap:4px}
+  .toolbar .lbl{font-size:15px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0 2px}
+  .toolbar .sp{display:none}
+  .toolbar .seg{flex:1 1 230px;order:5}
+  .toolbar .seg button{flex:1;padding:6px 2px}
+  .toolbar [data-act=myday]{order:6}
+  .toolbar .btn.ghost{font-size:20px;padding:0 10px;line-height:1.3}
+  .hide-m{display:none}
+  .tg{--gut:40px}
+  .hours div{font-size:10px;padding-right:4px}
+  .tg-all .gut{font-size:9px;padding:5px 2px;overflow:hidden}
+  .tg-head .dh{padding:4px 4px;text-align:center}
+  .tg-head .dh .n{font-size:18px}
+  .ev{padding:2px 4px 2px 5px;font-size:11px}
+  .ev .pr{display:none}
+  /* Monatsansicht: Termine als Farbbalken */
+  .mv .wh span{padding:4px 2px;text-align:center;font-size:0}
+  .mv .wh span::first-letter{font-size:12px}
+  .mc{padding:2px;cursor:pointer;align-items:center}
+  .mc .dn{align-self:center;padding:1px 5px}
+  .mc .chip{font-size:0;height:5px;min-height:5px;width:100%;padding:0;border:0;border-radius:3px;background:var(--c);flex:none}
+  .mc .more{display:none}
+  /* Neuer-Termin-Knopf */
+  .fab{display:flex;align-items:center;justify-content:center;position:fixed;right:16px;bottom:calc(var(--navH) + env(safe-area-inset-bottom) + 16px);
+    width:56px;height:56px;border-radius:16px;border:0;background:var(--accent);color:#fff;font-size:28px;box-shadow:0 4px 14px #0004;z-index:25;cursor:pointer}
+  .calmain{position:relative}
+  /* Mein Tag als Vollbild-Panel */
+  .myday.force{left:0;width:auto;top:0;bottom:calc(var(--navH) + env(safe-area-inset-bottom));z-index:28;padding-top:calc(14px + env(safe-area-inset-top))}
+  /* Dialog als Vollbild */
+  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+  dialog form{display:flex;flex-direction:column;height:100%}
+  .dlg-h{padding-top:calc(12px + env(safe-area-inset-top))}
+  .dlg-b{max-height:none;flex:1}
+  .dlg-f{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  .frow{grid-template-columns:1fr}
+  .frow>span:empty{display:none}
+  .dt{grid-template-columns:1fr 120px}
+  /* Seiten */
+  .wrap{padding:14px 10px 40px}
+  .card{padding:14px}
+  .wiz{padding:16px}
+  .wizt{font-size:20px !important}
+  .rate button{width:auto;flex:1 1 28px;height:38px}
+  .item .edit{flex-wrap:wrap}
+  .item .edit>*{max-width:none !important;flex:1 1 140px}
+  .badge{display:none}
+  .pnav .lbl{font-size:16px}
+  .wizstart{flex-direction:column;align-items:stretch}
+}
 </style>
 </head>
 <body>
@@ -563,9 +645,19 @@ function pct(kind, date) {
 /* =========================================================
    App-Navigation
    ========================================================= */
-const TABS = [['cal', 'Kalender'], ['routines', 'Routinen'], ['strat', 'Strategie'], ['steps', 'Die 8 Schritte'], ['settings', 'Einrichten']];
+const TABS = [['cal', 'Kalender', '📅'], ['routines', 'Routinen', '✅'], ['strat', 'Strategie', '🎯'], ['steps', 'Die 8 Schritte', '📖', '8 Schritte'], ['settings', 'Einrichten', '⚙️']];
 let tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'cal';
-let view = innerWidth < 760 ? 'day' : (state.ui.view || 'week');
+const MQ = matchMedia('(max-width:760px)');
+const narrow = () => MQ.matches;
+const viewKey = () => narrow() ? 'viewM' : 'view';
+const defaultView = () => narrow() ? (state.ui.viewM || 'day') : (state.ui.view || 'week');
+let view = defaultView();
+let lastPointer = 'mouse', swipedAt = 0;
+addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
+let wasNarrow = narrow();
+const onLayoutChange = () => { if (narrow() === wasNarrow) return; wasNarrow = narrow(); view = defaultView(); myDayOpen = false; render(); };
+MQ.addEventListener('change', onLayoutChange);
+addEventListener('resize', onLayoutChange);
 let cur = today();          // Kalender-Cursor
 let sel = today();          // "Mein Tag"-Datum
 let mini = new Date(cur.getFullYear(), cur.getMonth(), 1);
@@ -576,7 +668,8 @@ let myDayOpen = false;
 const app = document.getElementById('app');
 
 function renderNav() {
-  document.getElementById('nav').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
+  document.getElementById('nav').innerHTML = TABS.map(([k, l, ic, sh]) =>
+    `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"><span class="ic">${ic}</span><span class="tl" data-short="${sh || l}">${l}</span></button>`).join('');
 }
 function render() {
   renderNav();
@@ -591,15 +684,18 @@ function render() {
    ========================================================= */
 function rangeDays() {
   if (view === 'day') return [cur];
+  if (view === '3day') return [0, 1, 2].map(i => addDays(cur, i));
   if (view === 'workweek') { const m = monday(cur); return [0, 1, 2, 3, 4].map(i => addDays(m, i)); }
   if (view === 'week') { const m = monday(cur); return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)); }
   const m = monday(new Date(cur.getFullYear(), cur.getMonth(), 1));
   return Array.from({ length: 42 }, (_, i) => addDays(m, i));
 }
 function rangeLabel(days) {
-  if (view === 'day') return fmt(cur, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const n = narrow();
+  if (view === 'day') return fmt(cur, n ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   if (view === 'month') return MONL[cur.getMonth()] + ' ' + cur.getFullYear();
   const a = days[0], b = days.at(-1);
+  if (n) return fmt(a, { day: 'numeric', month: 'short' }) + ' – ' + fmt(b, { day: 'numeric', month: 'short' });
   return (a.getMonth() === b.getMonth() ? a.getDate() + '.' : fmt(a, { day: 'numeric', month: 'short' })) + ' – ' + fmt(b, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · KW ' + isoWeek(a)[1];
 }
 const visibleEvents = () => state.events.filter(e => !state.hidden.includes(e.cat));
@@ -610,7 +706,7 @@ function renderCal() {
   const days = rangeDays();
   const from = days[0], to = addDays(days.at(-1), 1);
   const occ = visibleEvents().flatMap(ev => occurrences(ev, from, to));
-  const views = [['day', 'Tag'], ['workweek', 'Arbeitswoche'], ['week', 'Woche'], ['month', 'Monat']];
+  const views = [['day', 'Tag'], ['3day', '3 Tage'], ['workweek', 'Arbeitswoche'], ['week', 'Woche'], ['month', 'Monat']];
   app.innerHTML = `
     <aside class="side">
       <button class="btn pri" data-act="new" style="width:100%">＋ Neuer Termin</button>
@@ -627,10 +723,11 @@ function renderCal() {
         <button class="btn ghost" data-act="next" aria-label="Weiter">›</button>
         <span class="lbl">${esc(rangeLabel(days))}</span>
         <span class="sp"></span>
-        <div class="seg">${views.map(([k, l]) => `<button data-view="${k}" class="${k === view ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="seg">${views.map(([k, l]) => `<button data-view="${k}" class="${k === view ? 'on' : ''} ${k === 'workweek' ? 'hide-m' : ''}">${l}</button>`).join('')}</div>
         <button class="btn" data-act="myday">Mein Tag</button>
       </div>
       ${view === 'month' ? monthHTML(days, occ) : gridHTML(days, occ)}
+      <button class="fab" data-act="new" aria-label="Neuer Termin">＋</button>
     </section>
     <aside class="myday ${myDayOpen ? 'force' : ''}">${myDayHTML()}</aside>`;
   const body = document.querySelector('.tg-body');
@@ -677,7 +774,7 @@ function evBadge(o) {
 function gridHTML(days, occ) {
   const H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hourH'));
   const tk = ymd(today()); const now = new Date();
-  const head = days.map(d => `<div class="dh ${ymd(d) === tk ? 'today' : ''}" data-goto="${ymd(d)}" data-gotoview="day"><div class="n">${d.getDate()}</div><div class="w">${WDL[d.getDay()]}</div></div>`).join('');
+  const head = days.map(d => `<div class="dh ${ymd(d) === tk ? 'today' : ''}" data-goto="${ymd(d)}" data-gotoview="day"><div class="n">${d.getDate()}</div><div class="w">${(narrow() && days.length > 1 ? WD : WDL)[d.getDay()]}</div></div>`).join('');
   const all = days.map(d => {
     const ds = +d, de = +addDays(d, 1);
     const chips = occ.filter(o => o.ev.allDay && +o.start < de && +o.end > ds)
@@ -715,7 +812,7 @@ function monthHTML(days, occ) {
     for (let i = 0; i < 7; i++) {
       const d = days[w * 7 + i], ds = +d, de = +addDays(d, 1);
       const list = occ.filter(o => +o.start < de && +o.end > ds).sort((a, b) => (b.ev.allDay - a.ev.allDay) || (prio(a.ev) - prio(b.ev)) || (a.start - b.start));
-      const max = 3;
+      const max = narrow() ? 5 : 3;
       const chips = list.slice(0, max).map(o => `<div class="chip ${o.ev.allDay ? 'solid' : ''}" style="--c:${catColor(o.ev)}" data-eid="${o.ev.id}" data-occ="${o.date}">${o.ev.allDay ? '' : hm(o.start) + ' '}${esc(o.ev.title)}</div>`).join('');
       const more = list.length > max ? `<div class="more" data-goto="${ymd(d)}" data-gotoview="day">+${list.length - max} weitere</div>` : '';
       cells += `<div class="mc ${d.getMonth() !== m ? 'out' : ''} ${ymd(d) === tk ? 'today' : ''}" data-mday="${ymd(d)}"><span class="dn" data-goto="${ymd(d)}" data-gotoview="day">${d.getDate() === 1 ? d.getDate() + '. ' + MON[d.getMonth()] : d.getDate()}</span>${chips}${more}</div>`;
@@ -751,7 +848,7 @@ function attachGrid(body) {
   const minAt = (y, r) => Math.max(0, Math.min(1440, (y - r.top) / H * 60));
   const snap = m => Math.round(m / SNAP) * SNAP;
   body.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.pointerType === 'touch') return;   // Touch: Tippen/Scrollen, siehe Klick-Handler
     const col = e.target.closest('.col'); if (!col) return;
     const cols = [...body.querySelectorAll('.col')].map(c => ({ el: c, date: c.dataset.date, r: c.getBoundingClientRect() }));
     const evEl = e.target.closest('.ev');
@@ -761,7 +858,7 @@ function attachGrid(body) {
     } else {
       const c = cols.find(c => c.date === col.dataset.date);
       const m0 = Math.floor(minAt(e.clientY, c.r) / 30) * 30;
-      const g = document.createElement('div'); g.className = 'ghost'; col.appendChild(g);
+      const g = document.createElement('div'); g.className = 'dragghost'; col.appendChild(g);
       drag = { type: 'create', c, m0, a: m0, b: m0 + 30, g };
       paintGhost(drag);
     }
@@ -1098,7 +1195,7 @@ function wizView() {
   const label = st.intro ? 'Einführung' : st.done ? 'Abschluss' : `Frage ${i} von ${n}`;
   return `
     <div class="card wiz">
-      <div class="row" style="justify-content:space-between"><span class="meta">${label}${st.step ? ` · Schritt ${st.step}: ${esc(STEPS[st.step])}` : ''}</span>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="meta" style="min-width:0">${label}${st.step ? ` · Schritt ${st.step}: ${esc(STEPS[st.step])}` : ''}</span>
         <button class="btn ghost sm" data-wiz="close">Später weitermachen ✕</button></div>
       <div class="prog" style="margin:8px 0 18px"><i style="width:${i / (steps.length - 1) * 100}%"></i></div>
       <h2 class="wizt">${esc(st.title)}</h2>
@@ -1106,7 +1203,7 @@ function wizView() {
       <div class="row" style="margin-top:18px;justify-content:space-between">
         ${i > 0 ? '<button class="btn" data-wiz="prev">← Zurück</button>' : '<span></span>'}
         ${st.done ? '<button class="btn pri" data-wiz="close">Zur Strategie-Übersicht</button>'
-          : `<span class="row"><span class="meta">Strg + Enter</span><button class="btn pri" data-wiz="next">${st.intro ? 'Los geht\'s' : 'Weiter →'}</button></span>`}
+          : `<span class="row"><span class="meta kbd">Strg + Enter</span><button class="btn pri" data-wiz="next">${st.intro ? 'Los geht\'s' : 'Weiter →'}</button></span>`}
       </div>
     </div>`;
 }
@@ -1221,8 +1318,40 @@ function addItem() {
   save(); render(); document.getElementById('addText')?.focus();
 }
 
+const setView = v => { view = v; state.ui[viewKey()] = v; save(); };
+// Wischen nach links/rechts blättert im Kalender (Touch)
+let sw = null;
+app.addEventListener('pointerdown', e => { sw = e.pointerType === 'touch' && tab === 'cal' && e.target.closest('.tg-body,.tg-head,.tg-all,.mv') ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+app.addEventListener('pointercancel', () => { sw = null; });
+app.addEventListener('pointerup', e => {
+  if (!sw || e.pointerType !== 'touch') return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && dt < 800) {
+    app.querySelector(dx < 0 ? '[data-act=next]' : '[data-act=prev]')?.click();
+    swipedAt = Date.now();
+  }
+});
 app.addEventListener('click', e => {
   const t = e.target;
+  if (Date.now() - swipedAt < 400) return;
+  // Touch: Tippen statt Ziehen im Zeitraster
+  if (lastPointer === 'touch' && t.closest('.tg-body')) {
+    const evEl = t.closest('.ev');
+    if (evEl) { openDialog(state.events.find(x => x.id === evEl.dataset.eid), evEl.dataset.occ); return; }
+    const col = t.closest('.col');
+    if (col) {
+      const H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hourH'));
+      const m = Math.floor((e.clientY - col.getBoundingClientRect().top) / H * 2) * 30;
+      const base = parseD(col.dataset.date);
+      openDialog(null, null, { start: new Date(+base + m * 6e4), end: new Date(+base + (m + 60) * 6e4) });
+      return;
+    }
+  }
+  // Handy-Monatsansicht: Tippen auf einen Tag öffnet die Tagesansicht
+  if (narrow() && view === 'month') {
+    const cell = t.closest('[data-mday]');
+    if (cell) { const d = parseD(cell.dataset.mday); cur = d; sel = d; setView('day'); renderCal(); return; }
+  }
   // Termin anklicken (Monat / ganztägig)
   const chip = t.closest('.chip');
   if (chip) { openDialog(state.events.find(x => x.id === chip.dataset.eid), chip.dataset.occ); return; }
@@ -1230,7 +1359,7 @@ app.addEventListener('click', e => {
   if (g) {
     const d = parseD(g.dataset.goto);
     cur = d; sel = d; mini = new Date(d.getFullYear(), d.getMonth(), 1);
-    if (g.dataset.gotoview) { view = g.dataset.gotoview; state.ui.view = view; save(); }
+    if (g.dataset.gotoview) setView(g.dataset.gotoview);
     renderCal(); return;
   }
   const mc = t.closest('[data-mday]');
@@ -1238,7 +1367,7 @@ app.addEventListener('click', e => {
   const ad = t.closest('[data-allday]');
   if (ad) { const d = parseD(ad.dataset.allday); openDialog(null, null, { start: d, end: addDays(d, 1), allDay: true }); return; }
   const v = t.closest('[data-view]');
-  if (v) { view = v.dataset.view; state.ui.view = view; save(); renderCal(); return; }
+  if (v) { setView(v.dataset.view); renderCal(); return; }
   const wz = t.closest('[data-wiz],[data-wizgo],[data-rate]');
   if (wz) {
     const last = wizSteps().length - 1;
@@ -1252,7 +1381,7 @@ app.addEventListener('click', e => {
     })[wz.dataset.wiz]();
     save(); render();
     document.querySelector('.page')?.scrollTo(0, 0);
-    document.querySelector('.wiz textarea, .wiz input[type=text]')?.focus();
+    if (!narrow()) document.querySelector('.wiz textarea, .wiz input[type=text]')?.focus();
     return;
   }
   const rk = t.closest('[data-rkind]');
@@ -1263,7 +1392,7 @@ app.addEventListener('click', e => {
   if (del) { state.tpl[rkind] = state.tpl[rkind].filter(i => i.id !== del.dataset.del); save(); render(); return; }
   const b = t.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
-  const step = view === 'day' ? 1 : view === 'month' ? 0 : 7;
+  const step = { day: 1, '3day': 3, month: 0 }[view] ?? 7;
   switch (a) {
     case 'new': openDialog(null, null); break;
     case 'today': cur = today(); sel = cur; mini = new Date(cur.getFullYear(), cur.getMonth(), 1); renderCal(); break;
@@ -1352,7 +1481,7 @@ function buildICS() {
 }
 
 /* Jetzt-Linie aktuell halten */
-setInterval(() => { if (tab === 'cal' && !dlg.open && !document.querySelector('.ghost,.dragging')) renderCal(); }, 60000);
+setInterval(() => { if (tab === 'cal' && !dlg.open && !document.querySelector('.dragghost,.dragging')) renderCal(); }, 60000);
 addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && tab === 'strat' && state.ui.wiz) { e.preventDefault(); app.querySelector('[data-wiz=next]')?.click(); return; }
   if (tab !== 'cal' || dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
