@@ -177,6 +177,18 @@ td:first-child{font-weight:600;width:150px;padding-top:12px}
 .step .n{font-size:24px;font-weight:700;color:var(--accent);line-height:1}
 .step p{margin:4px 0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wiz{max-width:680px;margin:0 auto 14px;padding:22px 26px}
+.wiz p{margin:0 0 12px}
+.wizt{font-size:22px !important;margin:0 0 8px !important}
+.wizbox{background:var(--accent-soft);border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:13px}
+.wizp{margin:6px 0 0;padding-left:18px}
+.wizp li{margin:3px 0}
+.wiz textarea{font-size:15px}
+.wizstart{display:flex;align-items:center;justify-content:space-between;gap:16px;border-color:var(--accent)}
+.rate{display:flex;gap:4px;flex-wrap:wrap}
+.rate button{width:36px;height:32px;border:1px solid var(--line);background:var(--panel);border-radius:4px;cursor:pointer}
+.rate button:hover{border-color:var(--accent)}
+.rate button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .warnbar{background:color-mix(in srgb,var(--warn) 12%,var(--panel));color:var(--warn);padding:6px 14px;font-size:13px;flex:none}
 @media (max-width:1100px){.myday{display:none}.myday.force{display:block;position:fixed;right:0;top:46px;bottom:0;z-index:20;box-shadow:-8px 0 24px #0003}}
 @media (max-width:760px){.side{display:none}.addrow,.grid2{grid-template-columns:1fr}
@@ -985,12 +997,131 @@ function routinesView() {
     <div class="card">${FIELDS[kind].map(f => fieldHTML(f, vals, pk)).join('')}</div>`;
 }
 
+/* ---------- Geführter Fragebogen ---------- */
+const AREA_GUIDE = [
+  { step: 4, text: 'Bewegung, Schlaf, Ernährung, Energie. Laut Video ist Sport die wirksamste „Pille", die es gibt.',
+    prompts: ['Wie oft kommst du pro Woche wirklich ins Schwitzen?', 'Wie fühlst du dich nachmittags um drei: wach oder leer?', 'Was würdest du körperlich gern können? (z. B. 10 km laufen, 10 Klimmzüge, ohne Rückenschmerzen aufwachen)'] },
+  { step: 2, text: 'Dein Raum ist eine Verlängerung von dir. Unordnung erinnert ständig an Unerledigtes.',
+    prompts: ['Welcher Raum oder welche Ecke stresst dich am meisten?', 'Was liegt seit Wochen halb erledigt herum?', 'Wie soll es aussehen, wenn du nach Hause kommst?'] },
+  { step: 3, text: 'Wir sind für Gemeinschaft gemacht. Wer Leute zusammenbringt, hat selten ein leeres Wochenende.',
+    prompts: ['Mit wem verbringst du Zeit, die dir guttut, und mit wem nicht?', 'Wann hast du zuletzt selbst etwas organisiert?', 'Wen hast du aus den Augen verloren und vermisst?'] },
+  { step: 5, text: 'Was du nicht ansiehst, kannst du nicht ändern. Der Schmerz beim Hinsehen ist der Anfang.',
+    prompts: ['Kennst du deinen Kontostand gerade, ohne nachzusehen?', 'Welche Abos laufen, die du kaum nutzt?', 'Wie viele Monate könntest du ohne Einkommen überbrücken, und wie viele willst du?'] },
+  { step: 6, text: 'Welche Gewohnheiten, Apps oder Substanzen brauchst du, um „normal" zu funktionieren?',
+    prompts: ['Wie viele Stunden Bildschirmzeit hast du am Tag? (Handy-Einstellungen → Bildschirmzeit)', 'Welche App öffnest du automatisch, ohne es zu wollen?', 'Was nutzt du, um Langeweile, Stress oder schlechte Laune zu betäuben?'] },
+  { step: 7, text: 'Arbeit, Ausbildung, Lernen, Projekte: Bringt dich das, was du jeden Tag tust, dahin, wo du hinwillst?',
+    prompts: ['Was willst du in den nächsten Jahren lernen oder meistern?', 'Woran arbeitest du gern, auch ohne dass es jemand verlangt?', 'Wenn alles gut läuft: Wo arbeitest du in 5 Jahren, und woran?'] }
+];
+function wizTargets() {
+  const t = today();
+  const yDate = t.getMonth() >= 10 ? new Date(t.getFullYear() + 1, 0, 1) : P.year.norm(t);
+  const qDate = t.getMonth() % 3 === 2 ? P.quarter.shift(P.quarter.norm(t), 1) : P.quarter.norm(t);
+  return { yDate, qDate, yk: 'year:' + P.year.key(yDate), qk: 'quarter:' + P.quarter.key(qDate) };
+}
+function wizSteps() {
+  const { yDate, qDate, yk, qk } = wizTargets();
+  const y = P.year.key(yDate);
+  return [
+    { intro: true, title: 'Deine Strategie, Frage für Frage',
+      text: 'Schritt 7 aus dem Video: Was willst du, und woran scheiterst du typischerweise? Plane dafür 45–60 Minuten ein. Du kannst jederzeit aufhören und später weitermachen.',
+      prompts: ['Deine Antworten werden nur in deiner Datendatei bzw. diesem Browser gespeichert. Sie landen weder auf GitHub noch sonst irgendwo.', 'Schreib frei und ehrlich. Halbsätze reichen. Überarbeiten kannst du später.', 'Du kannst jede Frage überspringen.'] },
+    { title: 'Wer willst du sein?', step: 7, text: 'Denk 10 Jahre und weiter voraus. Hier geht es um deine Identität, also wer du sein willst, nicht was du haben willst.',
+      prompts: ['Stell dir deinen 80. Geburtstag vor. Was sollen die Menschen über dich sagen?', 'Welche Eigenschaften bewunderst du an anderen?', 'Wie verhältst du dich an deinen besten Tagen?'],
+      fields: [{ s: 'identity', ph: 'Ich bin jemand, der …' }] },
+    { title: 'Was willst du vom Leben?', step: 7, text: 'Ohne Zensur und ohne darüber nachzudenken, was realistisch ist oder was andere denken.',
+      prompts: ['Was willst du erleben, können, haben und sein?', 'Wenn Geld keine Rolle spielte: Wie sähe eine normale Woche aus?', 'Worauf willst du in 10 Jahren stolz sein?'],
+      fields: [{ s: 'want', ph: 'Ich will …' }] },
+    ...AREAS.map((a, i) => ({
+      title: a, step: AREA_GUIDE[i].step, area: i, text: AREA_GUIDE[i].text, prompts: AREA_GUIDE[i].prompts,
+      tip: 'Formuliere Ziele messbar: nicht „fitter werden", sondern „3× pro Woche trainieren, 10 km unter 60 Minuten".',
+      fields: [
+        { rate: 'a' + i + '_now', label: 'Wie zufrieden bist du hier heute? (1 = gar nicht, 10 = vollkommen)' },
+        { s: 'a' + i + '_v5', label: 'Langfristig: Wo stehst du in 5 Jahren?', ph: 'In 5 Jahren …' },
+        { s: 'a' + i + '_y1', label: 'Mittelfristig: Was ist bis Ende ' + y + ' passiert?', ph: 'Bis Ende ' + y + ' …' },
+        { s: 'a' + i + '_q', label: 'Kurzfristig: Was ist der erste Schritt in den nächsten 90 Tagen?', ph: 'In den nächsten 90 Tagen …' }
+      ]
+    })),
+    { title: 'Wie scheiterst du typischerweise?', step: 7, text: 'Das ist laut Video der wichtigste Teil der Strategie: die Stellen kennen, an denen du regelmäßig einknickst.',
+      prompts: ['Denk an die letzten drei Male, als ein Vorsatz gescheitert ist. Was ist direkt davor passiert?', 'Zu welcher Tageszeit und in welcher Stimmung kippst du am ehesten?', 'Welche Ausrede benutzt du am häufigsten? („Heute nicht, morgen dann richtig.")'],
+      fields: [{ s: 'fail', ph: '• Wenn ich abends müde bin, …\n• Wenn ein Plan einmal ausfällt, …' }] },
+    { title: 'Deine Gegenstrategie', step: 7, text: 'Finde für jedes Scheitermuster eine Gegenmaßnahme. Mach das Richtige leichter und das Falsche schwerer.',
+      prompts: ['Was kannst du am Vorabend vorbereiten? (Sporttasche gepackt, Kleidung rausgelegt)', 'Was kannst du aus dem Weg räumen? (Handy lädt nachts in der Küche, Apps vom Startbildschirm)', 'Wer könnte dich unterstützen? (Trainingspartner, feste Verabredung)'],
+      fields: [{ s: 'counter', ph: 'Muster → Gegenmaßnahme' }] },
+    { title: 'Wenn-dann-Regeln', step: 8, text: 'Schritt 8: Das Denken ist vorher erledigt. Im Moment selbst führst du nur noch aus und verhandelst nicht neu.',
+      prompts: ['Format: „Wenn [Situation], dann [Handlung]."', 'Beispiel: Wenn der Wecker klingelt, stehe ich sofort auf, ohne Snooze.', 'Beispiel: Wenn ich Lust auf Scrollen habe, gehe ich 5 Minuten raus.'],
+      fields: [{ s: 'ifthen', ph: 'Wenn …, dann …' }] },
+    { title: 'Welche Haken entfernst du?', step: 6, text: 'Was hält dich im Kreislauf aus Konsum und Ablenkung? Schreib auf, was du abstellst, abbestellst oder aufgibst.',
+      prompts: ['Benachrichtigungen: Welche Apps dürfen dich überhaupt noch unterbrechen?', 'Feeds, Accounts, Newsletter: Was lässt dich schlechter fühlen?', 'Gewohnheiten oder Substanzen, mit denen du Probleme betäubst'],
+      fields: [{ s: 'notdo', ph: '• Instagram vom Handy löschen\n• …' }] },
+    { title: 'Deine Ziele für ' + y, step: 7, text: 'Nimm aus den Lebensbereichen die Spalte „bis Ende ' + y + '" und wähle die 3–5 wichtigsten. Weniger ist mehr.',
+      prompts: ['Welches Ziel würde die meisten anderen Bereiche mitziehen?', 'Ein Motto ist ein Satz, der dich an schweren Tagen erinnert, worum es geht.'],
+      fields: [{ pk: yk, f: { k: 'motto', label: 'Jahresmotto', type: 'text' } }, { pk: yk, f: { k: 'goals', label: 'Jahresziele (3–5)', type: 'list', n: 5 } }] },
+    { title: 'Deine 90-Tage-Ziele', step: 8, text: 'Für ' + P.quarter.label(qDate) + ': maximal drei Ziele, messbar und mit Deadline. Sie sind der erste Schritt zu deinen Jahreszielen.',
+      prompts: ['Was davon kannst du in einer Woche schon sichtbar voranbringen?', 'Trag für jedes Ziel feste Zeiten in den Kalender ein. Was keinen Termin hat, passiert nicht.'],
+      fields: [{ pk: qk, f: { k: 'goals', label: '90-Tage-Ziele (max. 3)', type: 'list', n: 3 } }] },
+    { done: true, title: 'Geschafft' }
+  ];
+}
+function wizFilled(st) {
+  return (st.fields || []).some(f => {
+    if (f.s) return (state.strat[f.s] || '').trim();
+    if (f.rate) return state.strat[f.rate];
+    const v = (state.fields[f.pk] || {})[f.f.k];
+    return Array.isArray(v) ? v.some(x => (x || '').trim()) : (v || '').trim();
+  });
+}
+function wizView() {
+  const steps = wizSteps();
+  const i = Math.max(0, Math.min(state.ui.wizStep || 0, steps.length - 1));
+  const st = steps[i];
+  const n = steps.length - 2;   // ohne Intro und Abschluss
+  let body = '';
+  if (st.done) {
+    const open = steps.map((x, k) => ({ x, k })).filter(o => o.x.fields && !wizFilled(o.x));
+    body = `<p>${open.length ? 'Der erste Durchgang ist fertig. Offene Fragen kannst du jederzeit nachholen, eine grobe Strategie ist besser als keine.' : 'Deine Strategie steht.'} Ab jetzt gilt Schritt 8: abends die Top 3 festlegen, morgens ausführen und die Entscheidung nicht neu verhandeln.</p>
+      ${open.length ? `<h3>Noch offen</h3><div class="row">${open.map(o => `<button class="btn sm" data-wizgo="${o.k}">${esc(o.x.title)}</button>`).join('')}</div>` : '<p class="meta">Alle Fragen sind beantwortet.</p>'}
+      <h3>Wie es weitergeht</h3>
+      <ul class="wizp"><li>Überarbeite die Strategie im Quartalsreview, das als Termin im Kalender steht.</li><li>Trag deine 90-Tage-Ziele als feste Termine in den Kalender ein.</li><li>Deine Jahres- und Quartalsziele findest du auch unter <b>Routinen → Jahr / Quartal</b>.</li></ul>`;
+  } else {
+    body = `${st.text ? `<p>${esc(st.text)}</p>` : ''}
+      ${st.prompts ? `<div class="wizbox"><b>${st.intro ? 'Gut zu wissen' : 'Denkanstöße'}</b><ul class="wizp">${st.prompts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
+      ${(st.fields || []).map(f => {
+        if (f.rate) {
+          const v = +state.strat[f.rate] || 0;
+          return `<div class="field"><span>${esc(f.label)}</span><div class="rate">${Array.from({ length: 10 }, (_, k) => `<button class="${v === k + 1 ? 'on' : ''}" data-rate="${f.rate}" data-v="${k + 1}">${k + 1}</button>`).join('')}</div></div>`;
+        }
+        if (f.s) return `<label class="field"><span>${esc(f.label || 'Deine Antwort')}</span><textarea data-s="${f.s}" rows="${st.fields.length > 1 ? 3 : 7}" placeholder="${esc(f.ph || '')}">${esc(state.strat[f.s])}</textarea></label>`;
+        return fieldHTML(f.f, state.fields[f.pk] || {}, f.pk);
+      }).join('')}
+      ${st.tip ? `<p class="meta">💡 ${esc(st.tip)}</p>` : ''}`;
+  }
+  const label = st.intro ? 'Einführung' : st.done ? 'Abschluss' : `Frage ${i} von ${n}`;
+  return `
+    <div class="card wiz">
+      <div class="row" style="justify-content:space-between"><span class="meta">${label}${st.step ? ` · Schritt ${st.step}: ${esc(STEPS[st.step])}` : ''}</span>
+        <button class="btn ghost sm" data-wiz="close">Später weitermachen ✕</button></div>
+      <div class="prog" style="margin:8px 0 18px"><i style="width:${i / (steps.length - 1) * 100}%"></i></div>
+      <h2 class="wizt">${esc(st.title)}</h2>
+      ${body}
+      <div class="row" style="margin-top:18px;justify-content:space-between">
+        ${i > 0 ? '<button class="btn" data-wiz="prev">← Zurück</button>' : '<span></span>'}
+        ${st.done ? '<button class="btn pri" data-wiz="close">Zur Strategie-Übersicht</button>'
+          : `<span class="row"><span class="meta">Strg + Enter</span><button class="btn pri" data-wiz="next">${st.intro ? 'Los geht\'s' : 'Weiter →'}</button></span>`}
+      </div>
+    </div>`;
+}
+
 function stratView() {
+  if (state.ui.wiz) return wizView();
   const s = state.strat;
-  const rows = AREAS.map((a, i) => `<tr><td>${esc(a)}</td>
+  const started = (state.ui.wizStep || 0) > 0;
+  const rows = AREAS.map((a, i) => `<tr><td>${esc(a)}${s['a' + i + '_now'] ? `<div class="meta">heute ${s['a' + i + '_now']}/10</div>` : ''}</td>
     ${['v5', 'y1', 'q'].map(c => `<td><textarea data-s="a${i}_${c}" placeholder="${{ v5: 'In 5 Jahren …', y1: 'Bis Ende des Jahres …', q: 'In den nächsten 90 Tagen …' }[c]}">${esc(s['a' + i + '_' + c])}</textarea></td>`).join('')}</tr>`).join('');
   const f = x => `<label class="field"><span>${esc(x.label)}</span><textarea data-s="${x.k}" placeholder="${esc(x.ph)}">${esc(s[x.k])}</textarea></label>`;
   return `
+    <div class="card wizstart"><div><h2 style="margin:0 0 2px">Geführt ausfüllen</h2>
+      <div class="meta">Frage für Frage mit Denkanstößen, ca. 45–60 Minuten. Deine Antworten erscheinen direkt auf dieser Seite.</div></div>
+      <button class="btn pri" data-wiz="start">${started ? 'Fortsetzen' : 'Starten'}</button></div>
     <p class="hint">Schritt 7: Die Strategie ist das Fundament. Hier wird das Denken erledigt, damit du im Alltag (Schritt 8) nur noch ausführst. Überarbeite diese Seite im Quartals- und Jahresreview.</p>
     <div class="card">${STRAT.slice(0, 2).map(f).join('')}</div>
     <div class="card"><h2>Lebensbereiche · lang-, mittel- und kurzfristig</h2>
@@ -1108,6 +1239,22 @@ app.addEventListener('click', e => {
   if (ad) { const d = parseD(ad.dataset.allday); openDialog(null, null, { start: d, end: addDays(d, 1), allDay: true }); return; }
   const v = t.closest('[data-view]');
   if (v) { view = v.dataset.view; state.ui.view = view; save(); renderCal(); return; }
+  const wz = t.closest('[data-wiz],[data-wizgo],[data-rate]');
+  if (wz) {
+    const last = wizSteps().length - 1;
+    if (wz.dataset.rate) { state.strat[wz.dataset.rate] = +wz.dataset.v; save(); render(); return; }
+    if (wz.dataset.wizgo) state.ui.wizStep = +wz.dataset.wizgo;
+    else ({
+      start: () => { state.ui.wiz = true; if ((state.ui.wizStep || 0) >= last) state.ui.wizStep = 0; },
+      close: () => { state.ui.wiz = false; },
+      next: () => { state.ui.wizStep = Math.min(last, (state.ui.wizStep || 0) + 1); },
+      prev: () => { state.ui.wizStep = Math.max(0, (state.ui.wizStep || 0) - 1); }
+    })[wz.dataset.wiz]();
+    save(); render();
+    document.querySelector('.page')?.scrollTo(0, 0);
+    document.querySelector('.wiz textarea, .wiz input[type=text]')?.focus();
+    return;
+  }
   const rk = t.closest('[data-rkind]');
   if (rk) { rkind = rk.dataset.rkind; editMode = false; render(); return; }
   const or = t.closest('[data-openroutine]');
@@ -1207,6 +1354,7 @@ function buildICS() {
 /* Jetzt-Linie aktuell halten */
 setInterval(() => { if (tab === 'cal' && !dlg.open && !document.querySelector('.ghost,.dragging')) renderCal(); }, 60000);
 addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && tab === 'strat' && state.ui.wiz) { e.preventDefault(); app.querySelector('[data-wiz=next]')?.click(); return; }
   if (tab !== 'cal' || dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   if (e.key === 'n') { e.preventDefault(); openDialog(null, null); }
   if (e.key === 't') app.querySelector('[data-act=today]')?.click();
