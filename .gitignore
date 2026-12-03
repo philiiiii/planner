@@ -1,0 +1,4 @@
+# Persönliche Planer-Daten gehören nicht ins Repo
+*.json
+!package.json
+lebensplaner-*.ics

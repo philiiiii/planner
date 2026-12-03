@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lebensplaner · 8 Schritte</title>
+<style>
+:root{
+  --bg:#faf9f8;--panel:#fff;--ink:#242424;--muted:#616161;--line:#e1dfdd;--line2:#f0efee;
+  --accent:#0f6cbd;--accent-soft:#ebf3fc;--sel:#cfe4fa;--now:#d13438;--warn:#c4314b;
+  --hourH:48px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1b1a19;--panel:#252423;--ink:#f3f2f1;--muted:#a19f9d;--line:#3b3a39;--line2:#2f2e2d;
+  --accent:#479ef5;--accent-soft:#1f2f42;--sel:#1f3a57;--now:#ff6b6b;--warn:#ff8b9a}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit}
+/* top bar */
+.topbar{display:flex;align-items:center;gap:18px;padding:0 14px;height:46px;background:var(--accent);color:#fff;flex:none}
+.topbar b{font-size:15px;font-weight:600;white-space:nowrap}
+.apptabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.apptabs button{background:none;border:0;color:#ffffffcc;padding:6px 12px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.apptabs button:hover{background:#ffffff22;color:#fff}
+.apptabs button.on{background:#ffffff33;color:#fff;font-weight:600}
+#app{flex:1;min-height:0;display:flex}
+.filebtn{background:#ffffff1f;border:0;color:#fff;padding:5px 10px;border-radius:4px;cursor:pointer;white-space:nowrap;font-size:13px;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.filebtn:hover{background:#ffffff33}
+.filebtn.attn{background:#fff;color:var(--accent);font-weight:600}
+.warnbar .btn{margin-left:6px;color:var(--ink)}
+/* buttons & inputs */
+.btn{background:var(--panel);border:1px solid var(--line);padding:5px 12px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--line2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.ghost:hover{background:var(--line2)}
+.btn.sm{padding:2px 8px;font-size:13px}
+.btn.danger{color:var(--warn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:5px 11px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+input[type=text],input[type=time],input[type=date],textarea,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 8px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;cursor:pointer;flex:none}
+.meta{color:var(--muted);font-size:12px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+/* calendar shell */
+.side{width:232px;flex:none;border-right:1px solid var(--line);padding:12px;overflow-y:auto;background:var(--bg)}
+.calmain{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel)}
+.myday{width:300px;flex:none;border-left:1px solid var(--line);overflow-y:auto;background:var(--bg);padding:14px}
+.toolbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.toolbar .lbl{font-size:16px;font-weight:600;margin:0 6px;white-space:nowrap}
+.toolbar .sp{flex:1}
+/* mini calendar */
+.mini{margin:14px 0 18px;user-select:none}
+.mini .mh{display:flex;align-items:center;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.mini .mh button{background:none;border:0;cursor:pointer;padding:2px 8px;border-radius:4px}
+.mini .mh button:hover{background:var(--line2)}
+.mini .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px}
+.mini .g span{color:var(--muted);padding:2px 0}
+.mini .g button{background:none;border:0;padding:4px 0;cursor:pointer;border-radius:50%;aspect-ratio:1;font-size:12px}
+.mini .g button:hover{background:var(--line2)}
+.mini .g button.out{color:var(--muted);opacity:.6}
+.mini .g button.inr{background:var(--accent-soft);border-radius:0}
+.mini .g button.today{background:var(--accent);color:#fff;border-radius:50%;font-weight:600}
+.cats h4{font-size:12px;font-weight:600;margin:0 0 6px;color:var(--muted)}
+.cats label{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
+.dot{width:10px;height:10px;border-radius:2px;flex:none}
+.sidelinks{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.sidelinks .meta{line-height:1.5}
+/* time grid */
+.tg{flex:1;min-height:0;display:flex;flex-direction:column}
+.tg-head,.tg-all,.tg-body-inner{display:grid;grid-template-columns:56px repeat(var(--n),minmax(0,1fr))}
+.tg-head{border-bottom:1px solid var(--line);padding-right:var(--sbw,0px)}
+.tg-head .dh{padding:6px 8px;cursor:pointer;border-left:1px solid var(--line2)}
+.tg-head .dh:hover{background:var(--line2)}
+.tg-head .dh .n{font-size:20px;font-weight:600;line-height:1.1}
+.tg-head .dh .w{font-size:12px;color:var(--muted)}
+.tg-head .dh.today .n,.tg-head .dh.today .w{color:var(--accent)}
+.tg-head .dh.today{box-shadow:inset 0 3px 0 var(--accent)}
+.tg-all{border-bottom:1px solid var(--line);min-height:26px;padding-right:var(--sbw,0px)}
+.tg-all .gut{font-size:11px;color:var(--muted);padding:5px 4px;text-align:right}
+.tg-all .ac{border-left:1px solid var(--line2);padding:2px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tg-body{flex:1;overflow-y:auto;position:relative}
+.hours div{height:var(--hourH);font-size:11px;color:var(--muted);text-align:right;padding-right:6px;transform:translateY(-7px)}
+.hours div:first-child{visibility:hidden}
+.col{position:relative;border-left:1px solid var(--line2);height:calc(var(--hourH) * 24);
+  background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% var(--hourH),
+             linear-gradient(var(--line2) 1px,transparent 1px) 0 calc(var(--hourH)/2)/100% var(--hourH);cursor:cell;touch-action:none}
+.col.today{background-color:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.ev{position:absolute;border-radius:4px;padding:2px 6px 2px 7px;font-size:12px;line-height:1.3;overflow:hidden;cursor:pointer;
+  border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel));color:var(--ink);
+  box-shadow:0 0 0 1px var(--panel);user-select:none;touch-action:none}
+.ev:hover{background:color-mix(in srgb,var(--c) 26%,var(--panel))}
+.ev .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .tm{color:var(--muted);font-size:11px}
+.ev .rz{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize}
+.ev.rec .rz{display:none}
+.ev .pr{float:right;font-size:10px;font-weight:600;background:var(--panel);border-radius:8px;padding:0 5px;margin-left:4px;color:var(--c)}
+.ev.dragging{opacity:.85;box-shadow:0 4px 14px #0003;z-index:5}
+.chip{border-radius:3px;padding:1px 6px;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:color-mix(in srgb,var(--c) 16%,var(--panel));border-left:3px solid var(--c)}
+.chip:hover{background:color-mix(in srgb,var(--c) 26%,var(--panel))}
+.chip.solid{background:var(--c);color:#fff;border-left-color:var(--c)}
+.ghost{position:absolute;left:2px;right:2px;background:var(--sel);border:1px solid var(--accent);border-radius:4px;font-size:12px;padding:2px 6px;pointer-events:none;z-index:4}
+.nowline{position:absolute;left:-1px;right:0;height:2px;background:var(--now);z-index:3;pointer-events:none}
+.nowline::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--now)}
+/* month */
+.mv{flex:1;min-height:0;display:grid;grid-template-rows:auto repeat(6,1fr)}
+.mv .wh{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line)}
+.mv .wh span{padding:6px 8px;font-size:12px;color:var(--muted)}
+.mv .wr{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line2);min-height:0}
+.mc{border-left:1px solid var(--line2);padding:3px 4px;display:flex;flex-direction:column;gap:2px;overflow:hidden;cursor:cell;min-width:0}
+.mc.out{background:var(--bg)}
+.mc .dn{font-size:12px;font-weight:600;align-self:flex-start;padding:1px 6px;border-radius:10px;cursor:pointer}
+.mc .dn:hover{background:var(--line2)}
+.mc.today .dn{background:var(--accent);color:#fff}
+.mc .more{font-size:11px;color:var(--accent);cursor:pointer;padding-left:4px}
+/* my day */
+.myday h2{font-size:16px;margin:0 0 2px}
+.myday h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 4px;font-weight:600}
+.ck{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+.ck label{flex:1;cursor:pointer}
+.ck.done label{color:var(--muted);text-decoration:line-through}
+.prog{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.prow{display:grid;grid-template-columns:70px 1fr 40px;gap:8px;align-items:center;padding:4px 0;cursor:pointer;border-radius:4px}
+.prow:hover{background:var(--line2)}
+.top3 input{margin-bottom:4px}
+/* dialog */
+dialog{border:0;border-radius:8px;padding:0;width:min(560px,96vw);background:var(--panel);color:var(--ink);box-shadow:0 12px 40px #0004}
+dialog::backdrop{background:#0004}
+.dlg-h{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlg-h input{font-size:17px;font-weight:600;border:0;padding:4px 0;background:none}
+.dlg-h input:focus{outline:0;border-bottom:2px solid var(--accent)}
+.dlg-b{padding:14px 16px;display:grid;gap:10px;max-height:70vh;overflow-y:auto}
+.dlg-f{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.dlg-f .sp{flex:1}
+.frow{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center}
+.frow>span{color:var(--muted);font-size:13px}
+.dt{display:grid;grid-template-columns:1fr 110px;gap:6px}
+.days{display:flex;gap:4px;flex-wrap:wrap}
+.days label{display:flex;align-items:center;justify-content:center;min-width:34px;padding:3px 0;border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:12px}
+.days input{display:none}
+.days label:has(input:checked){background:var(--accent);color:#fff;border-color:var(--accent)}
+.cklist{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+/* page views (routines, strategy …) */
+.page{flex:1;overflow-y:auto}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.card h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 4px;font-weight:600}
+.card h3:first-child{margin-top:0}
+.pnav{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.pnav .lbl{font-size:19px;font-weight:600;flex:1}
+.item{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2)}
+.item:last-child{border-bottom:0}
+.item label{flex:1;cursor:pointer}
+.item.done label{color:var(--muted);text-decoration:line-through}
+.item .edit{flex:1;display:flex;gap:6px}
+.badge{flex:none;font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:1px 7px;white-space:nowrap}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.list input{margin-bottom:6px}
+.addrow{display:grid;grid-template-columns:1fr 150px 2fr auto;gap:6px;margin-top:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+table{width:100%;border-collapse:collapse}
+td,th{vertical-align:top;padding:6px 6px 6px 0;text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td:first-child{font-weight:600;width:150px;padding-top:12px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2)}
+.step:last-child{border-bottom:0}
+.step .n{font-size:24px;font-weight:700;color:var(--accent);line-height:1}
+.step p{margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.warnbar{background:color-mix(in srgb,var(--warn) 12%,var(--panel));color:var(--warn);padding:6px 14px;font-size:13px;flex:none}
+@media (max-width:1100px){.myday{display:none}.myday.force{display:block;position:fixed;right:0;top:46px;bottom:0;z-index:20;box-shadow:-8px 0 24px #0003}}
+@media (max-width:760px){.side{display:none}.addrow,.grid2{grid-template-columns:1fr}
+  table,tbody,tr,td,th{display:block}thead{display:none}td:first-child{width:auto}.toolbar .lbl{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="topbar"><b>Lebensplaner</b><nav class="apptabs" id="nav"></nav><span style="flex:1"></span><button id="filebtn" class="filebtn" data-tab="settings"></button></div>
+<div id="warn"></div>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="importFile" accept="application/json" hidden>
+
+<script>
+/* =========================================================
+   Daten & Vorlagen
+   ========================================================= */
+const KEY = 'planner8.v1';
+const STEPS = [null, 'Pflege dich', 'Ordne dein Reich', 'Geh raus', 'Schwitz', 'Finanzen im Blick', 'Haken entfernen', 'Strategie', 'Ausführen'];
+const uid = () => Math.random().toString(36).slice(2, 10);
+const T = (group, step, text) => ({ id: uid(), group, step, text });
+
+const DEFAULTS = {
+  day: [
+    T('Morgen', 2, 'Zur festen Zeit aufstehen, Bett machen'),
+    T('Morgen', 1, 'Duschen, Zähne, Duft – frisch in den Tag'),
+    T('Morgen', 3, 'Mind. 10 Min. raus ins Tageslicht (Spaziergang)'),
+    T('Morgen', 5, 'Kontostand checken (1 Minute)'),
+    T('Morgen', 8, 'Top 3 von gestern Abend ansehen – nicht neu verhandeln'),
+    T('Tag', 6, 'Fokusblock: Benachrichtigungen aus, Handy außer Reichweite'),
+    T('Tag', 4, 'Ins Schwitzen kommen (Training, Lauf, Rad – mind. 30 Min.)'),
+    T('Tag', 3, 'Echter Kontakt mit einem Menschen (Treffen, Anruf, Nachricht)'),
+    T('Abend', 2, '10-Minuten-Reset: Wohnung aufräumen, nichts halb fertig lassen'),
+    T('Abend', 1, 'Abendpflege (Zähne, Gesicht, Kleidung für morgen)'),
+    T('Abend', 7, 'Top 3 für morgen festlegen'),
+    T('Abend', 8, 'Kurze Reflexion: Welche Stimme hat heute gewonnen?')
+  ],
+  week: [
+    T('Ordnung', 2, 'Ein Zimmer/Bereich gründlich putzen (Rotation)'),
+    T('Ordnung', 2, 'Wäsche, Einkauf, Papierkram erledigen – keine offenen Enden'),
+    T('Menschen', 3, 'Selbst etwas initiieren: Treffen, Essen, Aktivität'),
+    T('Körper', 4, '3–5 Trainingseinheiten im Kalender stehen'),
+    T('Geld', 5, 'Ausgaben der Woche durchgehen und kategorisieren'),
+    T('Fokus', 6, 'Bildschirmzeit-Bericht ansehen: Wo ist die Zeit hin?'),
+    T('Review', 7, 'Wochenreview: Was lief, was nicht, was ändere ich?'),
+    T('Review', 7, 'Fortschritt der 90-Tage-Ziele prüfen'),
+    T('Review', 8, 'Nächste Woche planen: Termine, Training, Top-Prioritäten in den Kalender')
+  ],
+  month: [
+    T('Geld', 5, 'Abos & Daueraufträge prüfen – Ungenutztes kündigen'),
+    T('Geld', 5, 'Budget vs. Ist vergleichen, Sparrate überweisen'),
+    T('Fokus', 6, 'Digital aufräumen: Newsletter abbestellen, entfolgen, Apps löschen'),
+    T('Ordnung', 2, 'Eine Kategorie ausmisten (Kleidung, Küche, Papiere, Keller …)'),
+    T('Menschen', 3, 'Etwas Größeres: Event, neuer Ort, neue Leute'),
+    T('Körper', 4, 'Fortschritt messen (Gewicht, Leistung, Fotos, Ruhepuls)'),
+    T('Review', 7, 'Monatsreview: Ziele, Scheitermuster, Strategie anpassen'),
+    T('Review', 8, '1–3 Ziele für den nächsten Monat festlegen')
+  ],
+  quarter: [
+    T('Strategie', 7, 'Letztes Quartal auswerten: Ziele erreicht? Warum (nicht)?'),
+    T('Strategie', 7, 'Neue 90-Tage-Ziele festlegen (max. 3, messbar)'),
+    T('Strategie', 7, 'Strategie-Seite aktualisieren (Scheitermuster, Wenn-dann-Regeln)'),
+    T('Geld', 5, 'Vermögensübersicht: Konten, Schulden, Rücklagen, Investments'),
+    T('Fokus', 6, 'Abhängigkeits-Check: Was brauche ich, um „normal" zu funktionieren?'),
+    T('Ordnung', 2, 'Großputz: Fenster, Keller/Abstellraum, Auto'),
+    T('Körper', 4, 'Trainingsplan überarbeiten, Arzt-/Zahnarzttermine prüfen'),
+    T('Menschen', 3, 'Beziehungen prüfen: Wen will ich öfter sehen? Wen weniger?')
+  ],
+  year: [
+    T('Rückblick', 7, 'Jahresrückblick schreiben: Highlights, Lektionen, Enttäuschungen'),
+    T('Vision', 7, '5-Jahres-Vision auf der Strategie-Seite aktualisieren'),
+    T('Vision', 7, 'Jahresziele (3–5) und Jahresmotto festlegen'),
+    T('Kalender', 8, 'Urlaub, wichtige Events und alle Review-Termine im Kalender blocken'),
+    T('Geld', 5, 'Jahresbudget & Sparziel, Verträge/Versicherungen, Steuer vorbereiten'),
+    T('Körper', 4, 'Vorsorge-Check-ups planen, sportliches Jahresziel wählen'),
+    T('Ordnung', 2, 'Großes Ausmisten: Alles, was ein Jahr unbenutzt war, geht'),
+    T('Fokus', 6, 'Konten & Abos radikal aufräumen, Passwörter/Backups prüfen'),
+    T('Menschen', 3, 'Menschen danken, die das Jahr geprägt haben')
+  ]
+};
+
+const FIELDS = {
+  day: [
+    { k: 'top3', label: 'Top 3 für heute (idealerweise am Vorabend festgelegt)', type: 'list', n: 3 },
+    { k: 'note', label: 'Abendreflexion: Wo hat heute die schwächere Stimme gewonnen – und was mache ich morgen anders?', type: 'area' }
+  ],
+  week: [
+    { k: 'focus', label: 'Wochenfokus (ein Satz)', type: 'text' },
+    { k: 'prio', label: 'Die 3 wichtigsten Ergebnisse dieser Woche', type: 'list', n: 3 },
+    { k: 'room', label: 'Bereich für den Tiefenputz diese Woche', type: 'text' },
+    { k: 'review', label: 'Wochenreview: Was lief gut? Was nicht? Was ändere ich?', type: 'area' }
+  ],
+  month: [
+    { k: 'goals', label: 'Monatsziele (1–3)', type: 'list', n: 3 },
+    { k: 'declutter', label: 'Ausmist-Kategorie diesen Monat', type: 'text' },
+    { k: 'money', label: 'Finanzen: Einnahmen · Ausgaben · Sparquote · Gekündigt', type: 'area' },
+    { k: 'review', label: 'Monatsreview', type: 'area' }
+  ],
+  quarter: [
+    { k: 'goals', label: '90-Tage-Ziele (max. 3, messbar, mit Deadline)', type: 'list', n: 3 },
+    { k: 'strategy', label: 'Strategie & Gegenmaßnahmen für dieses Quartal', type: 'area' },
+    { k: 'review', label: 'Quartalsreview', type: 'area' }
+  ],
+  year: [
+    { k: 'motto', label: 'Jahresmotto', type: 'text' },
+    { k: 'goals', label: 'Jahresziele (3–5)', type: 'list', n: 5 },
+    { k: 'review', label: 'Jahresrückblick: Highlights, Lektionen, was nehme ich mit?', type: 'area' }
+  ]
+};
+
+const AREAS = ['Körper & Gesundheit', 'Zuhause & Ordnung', 'Beziehungen & Gemeinschaft', 'Finanzen', 'Fokus & digitale Freiheit', 'Arbeit, Lernen & Sinn'];
+const STRAT = [
+  { k: 'identity', label: 'Wer will ich sein? (10 Jahre und länger)', ph: 'Die Person, die ich werden will, in 3–5 Sätzen …' },
+  { k: 'want', label: 'Was will ich vom Leben?', ph: 'Ohne Zensur: Was soll in meinem Leben passieren?' },
+  { k: 'fail', label: 'Wie scheitere ich typischerweise?', ph: 'z. B. „Ich plane zu viel und fange nicht an", „Ich lasse Sport ausfallen, wenn es regnet" …' },
+  { k: 'counter', label: 'Meine Gegenstrategie', ph: 'Für jedes Scheitermuster eine konkrete Gegenmaßnahme …' },
+  { k: 'ifthen', label: 'Wenn-dann-Regeln (schon entschieden → nur noch ausführen)', ph: 'Wenn der Wecker klingelt, dann stehe ich sofort auf.\nWenn ich Lust auf Scrollen habe, dann gehe ich 5 Min. raus.' },
+  { k: 'notdo', label: 'Nicht-mehr-Liste (Haken, die ich entferne)', ph: 'Apps, Gewohnheiten, Substanzen, Abos, Accounts …' }
+];
+
+const CATS = {
+  termin:   { name: 'Termine',        c: '#0f6cbd' },
+  routine:  { name: 'Routinen',       c: '#13a10e' },
+  training: { name: 'Training',       c: '#ca5010' },
+  fokus:    { name: 'Fokus & Arbeit', c: '#8764b8' },
+  sozial:   { name: 'Soziales',       c: '#c239b3' },
+  finanzen: { name: 'Finanzen',       c: '#038387' },
+  privat:   { name: 'Privat',         c: '#7a7574' }
+};
+const KIND_NAMES = { day: 'Tag', week: 'Woche', month: 'Monat', quarter: 'Quartal', year: 'Jahr' };
+const ROUTINE_NAMES = { day: 'Tagesroutine', week: 'Wochenroutine', month: 'Monatsroutine', quarter: 'Quartalsroutine', year: 'Jahresroutine' };
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+/* ---------- Datum ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dateOnly = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const today = () => dateOnly(new Date());
+const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const parseDT = s => { const [a, b = '00:00'] = s.split('T'); const d = parseD(a); const [h, mi] = b.split(':').map(Number); d.setHours(h, mi); return d; };
+const toDT = d => ymd(d) + 'T' + hm(d);
+const nth = d => Math.ceil(d.getDate() / 7);
+const fmt = (d, o) => d.toLocaleDateString('de-DE', o);
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear();
+  return [y, Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7)];
+}
+
+/* Perioden für Checklisten */
+const P = {
+  day: { norm: d => d, key: ymd, shift: (d, n) => addDays(d, n),
+    label: d => fmt(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) },
+  week: { norm: monday, key: d => { const [y, w] = isoWeek(d); return y + '-W' + pad(w); }, shift: (d, n) => addDays(d, 7 * n),
+    label: d => 'KW ' + isoWeek(d)[1] + ' · ' + fmt(d, { day: 'numeric', month: 'short' }) + ' – ' + fmt(addDays(d, 6), { day: 'numeric', month: 'short', year: 'numeric' }) },
+  month: { norm: d => new Date(d.getFullYear(), d.getMonth(), 1), key: d => d.getFullYear() + '-' + pad(d.getMonth() + 1),
+    shift: (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1), label: d => MONL[d.getMonth()] + ' ' + d.getFullYear() },
+  quarter: { norm: d => new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1),
+    key: d => d.getFullYear() + '-Q' + (Math.floor(d.getMonth() / 3) + 1), shift: (d, n) => new Date(d.getFullYear(), d.getMonth() + 3 * n, 1),
+    label: d => 'Q' + (Math.floor(d.getMonth() / 3) + 1) + ' ' + d.getFullYear() + ' · ' + MON[d.getMonth()] + '–' + MON[d.getMonth() + 2] },
+  year: { norm: d => new Date(d.getFullYear(), 0, 1), key: d => String(d.getFullYear()), shift: (d, n) => new Date(d.getFullYear() + n, 0, 1),
+    label: d => String(d.getFullYear()) }
+};
+const keyFor = (kind, date) => kind + ':' + P[kind].key(P[kind].norm(date));
+
+/* ---------- Standard-Termine (Routinen im Kalender) ---------- */
+function nextMatch(pred, from = today()) { let d = from; for (let i = 0; i < 800 && !pred(d); i++) d = addDays(d, 1); return d; }
+function seedEvents() {
+  const t = monday(today());
+  const E = (title, cat, date, s, e, repeat, extra = {}) => ({ id: uid(), seed: true, title, cat, start: ymd(date) + 'T' + s, end: ymd(date) + 'T' + e, allDay: false, repeat, notes: '', ...extra });
+  const firstSat = nextMatch(d => d.getDay() === 6 && d.getDate() <= 7);
+  const firstSunQ = nextMatch(d => d.getDay() === 0 && d.getDate() <= 7 && d.getMonth() % 3 === 0);
+  const dec28 = nextMatch(d => d.getMonth() === 11 && d.getDate() === 28);
+  return [
+    E('Morgenroutine', 'routine', t, '07:00', '07:45', 'daily', { routine: 'day', groups: ['Morgen'] }),
+    E('Fokusblock (Handy weg)', 'fokus', t, '09:00', '11:00', 'weekly', { days: [1, 2, 3, 4, 5] }),
+    E('Training', 'training', t, '18:00', '19:00', 'weekly', { days: [1, 3, 5] }),
+    E('Abend-Reset & Top 3 für morgen', 'routine', t, '21:30', '21:50', 'daily', { routine: 'day', groups: ['Abend'] }),
+    E('Wochenreview & Planung', 'routine', t, '18:00', '18:45', 'weekly', { days: [0], routine: 'week' }),
+    E('Monatsreview', 'routine', firstSat, '10:00', '11:30', 'monthlyNth', { routine: 'month' }),
+    E('Quartalsreview · 90-Tage-Ziele', 'routine', firstSunQ, '10:00', '12:30', 'quarterlyNth', { routine: 'quarter' }),
+    E('Jahresreview & 5-Jahres-Vision', 'routine', dec28, '10:00', '13:00', 'yearly', { routine: 'year' })
+  ];
+}
+
+/* ---------- Speicher ---------- */
+let store = null;
+try { localStorage.setItem(KEY + '.t', '1'); localStorage.removeItem(KEY + '.t'); store = localStorage; } catch (e) {}
+function normalize(s) {
+  if (!s || !s.tpl) s = { tpl: JSON.parse(JSON.stringify(DEFAULTS)), checks: {}, fields: {}, strat: {} };
+  s.checks = s.checks || {}; s.fields = s.fields || {}; s.strat = s.strat || {};
+  if (!s.events) s.events = seedEvents();
+  if (!s.hidden) s.hidden = [];
+  if (!s.ui) s.ui = { view: 'week' };
+  return s;
+}
+let state = null;
+try { state = JSON.parse(store.getItem(KEY)); } catch (e) {}
+state = normalize(state);
+// Browser-Speicher ist nur ein Zwischenspeicher; maßgeblich ist die Datendatei (sobald verbunden).
+const save = () => { if (store) store.setItem(KEY, JSON.stringify(state)); scheduleFileSave(); };
+
+/* ---------- Datendatei außerhalb des Repos (File System Access API, Chrome/Edge) ---------- */
+const FS_OK = 'showSaveFilePicker' in window && 'indexedDB' in window;
+let fileHandle = null, fileStatus = FS_OK ? 'none' : 'unsupported', lastMod = 0, lastSaved = null, saveTimer = null, fileError = '';
+const idb = {
+  open: () => new Promise((res, rej) => { const r = indexedDB.open('lebensplaner', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
+  async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('kv', mode); const r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r.result); tx.onerror = () => rej(tx.error); }); },
+  get(k) { return this.run('readonly', s => s.get(k)); },
+  set(k, v) { return this.run('readwrite', s => s.put(v, k)); },
+  del(k) { return this.run('readwrite', s => s.delete(k)); }
+};
+const PICK = { types: [{ description: 'Lebensplaner-Daten', accept: { 'application/json': ['.json'] } }], startIn: 'documents' };
+
+function scheduleFileSave() {
+  if (fileStatus !== 'ok') return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeFile, 400);
+}
+async function writeFile() {
+  saveTimer = null;
+  try {
+    const w = await fileHandle.createWritable();
+    await w.write(JSON.stringify(state, null, 1));
+    await w.close();
+    lastMod = (await fileHandle.getFile()).lastModified;
+    lastSaved = new Date(); fileStatus = 'ok';
+  } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); }
+  renderFileUI();
+}
+async function loadFromFile() {
+  const f = await fileHandle.getFile();
+  lastMod = f.lastModified;
+  const txt = (await f.text()).trim();
+  if (!txt) { await writeFile(); return; }          // neue, leere Datei → aktuellen Stand hineinschreiben
+  const s = JSON.parse(txt);
+  if (!s.tpl) throw new Error('Die Datei ist keine Lebensplaner-Datei.');
+  state = normalize(s);
+  if (store) store.setItem(KEY, JSON.stringify(state));
+  lastSaved = new Date(f.lastModified);
+}
+async function useHandle(h, mode) {
+  fileHandle = h; fileStatus = 'ok'; fileError = '';
+  try {
+    await idb.set('handle', h);
+    if (mode === 'new') await writeFile(); else await loadFromFile();
+  } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); }
+  render();
+}
+async function fileNew() {
+  try { await useHandle(await showSaveFilePicker({ ...PICK, suggestedName: 'lebensplaner-daten.json' }), 'new'); }
+  catch (e) { if (e.name !== 'AbortError') alert('Datei konnte nicht angelegt werden: ' + e.message); }
+}
+async function fileOpen() {
+  try { const [h] = await showOpenFilePicker(PICK); await useHandle(h, 'open'); }
+  catch (e) { if (e.name !== 'AbortError') alert('Datei konnte nicht geöffnet werden: ' + e.message); }
+}
+async function fileReconnect() {
+  try {
+    if (await fileHandle.requestPermission({ mode: 'readwrite' }) === 'granted') await useHandle(fileHandle, 'open');
+  } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); renderFileUI(); }
+}
+async function fileDisconnect() {
+  if (!confirm('Verbindung zur Datendatei trennen? Die Datei bleibt erhalten, der Planer speichert dann nur noch im Browser.')) return;
+  try { await idb.del('handle'); } catch (e) {}
+  fileHandle = null; fileStatus = 'none'; render();
+}
+async function initFile() {
+  if (!FS_OK) return renderFileUI();
+  try { fileHandle = await idb.get('handle'); } catch (e) {}
+  if (!fileHandle) return renderFileUI();
+  try {
+    if (await fileHandle.queryPermission({ mode: 'readwrite' }) === 'granted') { fileStatus = 'ok'; await loadFromFile(); render(); }
+    else { fileStatus = 'needperm'; renderFileUI(); }
+  } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); renderFileUI(); }
+}
+// Wurde die Datei woanders geändert (z. B. per OneDrive von einem anderen PC)? Dann neu laden.
+addEventListener('focus', async () => {
+  if (fileStatus !== 'ok' || saveTimer || dlg.open) return;
+  try { const f = await fileHandle.getFile(); if (f.lastModified > lastMod) { await loadFromFile(); render(); } } catch (e) {}
+});
+addEventListener('beforeunload', e => { if (saveTimer) { e.preventDefault(); e.returnValue = ''; } });
+
+function renderFileUI() {
+  const name = fileHandle ? esc(fileHandle.name) : '';
+  const btn = document.getElementById('filebtn');
+  const st = {
+    ok: ['💾 ' + name + (lastSaved ? ' · gespeichert ' + hm(lastSaved) : ''), ''],
+    needperm: ['Datendatei verbinden', 'attn'],
+    none: ['Datendatei wählen', 'attn'],
+    error: ['⚠ Speicherfehler', 'attn'],
+    unsupported: ['Nur Browser-Speicher', '']
+  }[fileStatus];
+  btn.textContent = st[0]; btn.className = 'filebtn ' + st[1];
+  let w = '';
+  if (!store && fileStatus !== 'ok') w = 'Dieser Browser erlaubt hier kein Speichern – Änderungen gehen beim Schließen verloren. Öffne die Datei direkt in Chrome oder Edge.';
+  if (fileStatus === 'needperm') w = `Der Browser braucht deine Erlaubnis, um wieder in <b>${name}</b> zu speichern. <button class="btn sm" data-fact="reconnect">Datendatei verbinden</button>`;
+  else if (fileStatus === 'none') w = `Deine Daten liegen noch nicht in einer eigenen Datei. Lege sie außerhalb des Git-Ordners an, z. B. in Dokumente\\Lebensplaner. <button class="btn sm" data-fact="new">Neue Datei anlegen</button> <button class="btn sm" data-fact="open">Vorhandene öffnen</button>`;
+  else if (fileStatus === 'error') w = `Speichern in <b>${name}</b> fehlgeschlagen (${esc(fileError)}). <button class="btn sm" data-fact="reconnect">Erneut verbinden</button> <button class="btn sm" data-fact="open">Andere Datei öffnen</button>`;
+  document.getElementById('warn').innerHTML = w ? `<div class="warnbar">${w}</div>` : '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fact]'); if (!b) return;
+  ({ new: fileNew, open: fileOpen, reconnect: fileReconnect, disconnect: fileDisconnect })[b.dataset.fact]();
+});
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* =========================================================
+   Wiederholungen
+   ========================================================= */
+function matches(ev, d, sd) {
+  if (d < sd) return false;
+  if (ev.until && ymd(d) > ev.until) return false;
+  switch (ev.repeat) {
+    case 'daily': return true;
+    case 'weekly': return (ev.days && ev.days.length ? ev.days : [sd.getDay()]).includes(d.getDay());
+    case 'monthly': return d.getDate() === sd.getDate();
+    case 'monthlyNth': return d.getDay() === sd.getDay() && nth(d) === nth(sd);
+    case 'quarterlyNth': return d.getDay() === sd.getDay() && nth(d) === nth(sd) &&
+      ((d.getFullYear() - sd.getFullYear()) * 12 + d.getMonth() - sd.getMonth()) % 3 === 0;
+    case 'yearly': return d.getMonth() === sd.getMonth() && d.getDate() === sd.getDate();
+    default: return ymd(d) === ymd(sd);
+  }
+}
+function occurrences(ev, from, to) {
+  const s = parseDT(ev.start), e = parseDT(ev.end), sd = dateOnly(s);
+  const dur = Math.max(15, Math.round((e - s) / 60000));
+  const out = [];
+  for (let d = addDays(dateOnly(from), ev.allDay ? -60 : -1); d < to; d = addDays(d, 1)) {
+    if (!matches(ev, d, sd) || (ev.ex && ev.ex.includes(ymd(d)))) continue;
+    const st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), s.getHours(), s.getMinutes());
+    const en = new Date(d.getFullYear(), d.getMonth(), d.getDate(), s.getHours(), s.getMinutes() + dur);
+    if (en > from && st < to) out.push({ ev, start: st, end: en, date: ymd(d) });
+  }
+  return out;
+}
+function repeatLabel(rep, sd, days) {
+  const d = parseD(sd);
+  return {
+    none: 'Nie', daily: 'Täglich',
+    weekly: 'Wöchentlich' + (days && days.length ? ' (' + [1, 2, 3, 4, 5, 6, 0].filter(x => days.includes(x)).map(x => WD[x]).join(', ') + ')' : ''),
+    monthly: 'Monatlich am ' + d.getDate() + '.',
+    monthlyNth: 'Monatlich am ' + nth(d) + '. ' + WDL[d.getDay()],
+    quarterlyNth: 'Vierteljährlich am ' + nth(d) + '. ' + WDL[d.getDay()],
+    yearly: 'Jährlich am ' + d.getDate() + '. ' + MONL[d.getMonth()]
+  }[rep || 'none'];
+}
+
+/* Fortschritt einer verknüpften Checkliste */
+function routineItems(ev) {
+  const items = state.tpl[ev.routine] || [];
+  return ev.groups && ev.groups.length ? items.filter(i => ev.groups.includes(i.group)) : items;
+}
+function routineProgress(ev, date) {
+  const items = routineItems(ev); const c = state.checks[keyFor(ev.routine, parseD(date))] || {};
+  return [items.filter(i => c[i.id]).length, items.length];
+}
+function pct(kind, date) {
+  const items = state.tpl[kind]; if (!items.length) return [0, 0];
+  const c = state.checks[keyFor(kind, date)] || {};
+  return [items.filter(i => c[i.id]).length, items.length];
+}
+
+/* =========================================================
+   App-Navigation
+   ========================================================= */
+const TABS = [['cal', 'Kalender'], ['routines', 'Routinen'], ['strat', 'Strategie'], ['steps', 'Die 8 Schritte'], ['settings', 'Einrichten']];
+let tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'cal';
+let view = innerWidth < 760 ? 'day' : (state.ui.view || 'week');
+let cur = today();          // Kalender-Cursor
+let sel = today();          // "Mein Tag"-Datum
+let mini = new Date(cur.getFullYear(), cur.getMonth(), 1);
+let rkind = 'day';
+const rcur = {}; for (const k in P) rcur[k] = P[k].norm(today());
+let editMode = false;
+let myDayOpen = false;
+const app = document.getElementById('app');
+
+function renderNav() {
+  document.getElementById('nav').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
+}
+function render() {
+  renderNav();
+  renderFileUI();
+  if (tab === 'cal') return renderCal();
+  const inner = tab === 'routines' ? routinesView() : tab === 'strat' ? stratView() : tab === 'steps' ? stepsView() : settingsView();
+  app.innerHTML = `<div class="page"><div class="wrap">${inner}</div></div>`;
+}
+
+/* =========================================================
+   Kalender
+   ========================================================= */
+function rangeDays() {
+  if (view === 'day') return [cur];
+  if (view === 'workweek') { const m = monday(cur); return [0, 1, 2, 3, 4].map(i => addDays(m, i)); }
+  if (view === 'week') { const m = monday(cur); return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)); }
+  const m = monday(new Date(cur.getFullYear(), cur.getMonth(), 1));
+  return Array.from({ length: 42 }, (_, i) => addDays(m, i));
+}
+function rangeLabel(days) {
+  if (view === 'day') return fmt(cur, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if (view === 'month') return MONL[cur.getMonth()] + ' ' + cur.getFullYear();
+  const a = days[0], b = days.at(-1);
+  return (a.getMonth() === b.getMonth() ? a.getDate() + '.' : fmt(a, { day: 'numeric', month: 'short' })) + ' – ' + fmt(b, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · KW ' + isoWeek(a)[1];
+}
+const visibleEvents = () => state.events.filter(e => !state.hidden.includes(e.cat));
+const catColor = ev => (CATS[ev.cat] || CATS.termin).c;
+
+function renderCal() {
+  const keepScroll = document.querySelector('.tg-body')?.scrollTop;
+  const days = rangeDays();
+  const from = days[0], to = addDays(days.at(-1), 1);
+  const occ = visibleEvents().flatMap(ev => occurrences(ev, from, to));
+  const views = [['day', 'Tag'], ['workweek', 'Arbeitswoche'], ['week', 'Woche'], ['month', 'Monat']];
+  app.innerHTML = `
+    <aside class="side">
+      <button class="btn pri" data-act="new" style="width:100%">＋ Neuer Termin</button>
+      ${miniHTML(days)}
+      <div class="cats"><h4>Meine Kalender</h4>
+        ${Object.entries(CATS).map(([k, c]) => `<label><input type="checkbox" data-cat="${k}" ${state.hidden.includes(k) ? '' : 'checked'} style="accent-color:${c.c}"><span class="dot" style="background:${c.c}"></span>${c.name}</label>`).join('')}
+      </div>
+      <div class="sidelinks meta">Ziehen im Raster legt einen Termin an. Einzeltermine lassen sich verschieben und unten an der Kante verlängern. Serien öffnest du per Klick.</div>
+    </aside>
+    <section class="calmain">
+      <div class="toolbar">
+        <button class="btn" data-act="today">Heute</button>
+        <button class="btn ghost" data-act="prev" aria-label="Zurück">‹</button>
+        <button class="btn ghost" data-act="next" aria-label="Weiter">›</button>
+        <span class="lbl">${esc(rangeLabel(days))}</span>
+        <span class="sp"></span>
+        <div class="seg">${views.map(([k, l]) => `<button data-view="${k}" class="${k === view ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <button class="btn" data-act="myday">Mein Tag</button>
+      </div>
+      ${view === 'month' ? monthHTML(days, occ) : gridHTML(days, occ)}
+    </section>
+    <aside class="myday ${myDayOpen ? 'force' : ''}">${myDayHTML()}</aside>`;
+  const body = document.querySelector('.tg-body');
+  if (body) {
+    body.scrollTop = keepScroll ?? 6.5 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hourH'));
+    const sbw = body.offsetWidth - body.clientWidth;
+    document.querySelector('.tg').style.setProperty('--sbw', sbw + 'px');
+    attachGrid(body);
+  }
+}
+
+function miniHTML(days) {
+  const start = monday(mini); const t = ymd(today());
+  const inRange = new Set(view === 'month' ? [] : days.map(ymd));
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i); const k = ymd(d);
+    const cls = [d.getMonth() !== mini.getMonth() ? 'out' : '', inRange.has(k) ? 'inr' : '', k === t ? 'today' : ''].join(' ');
+    cells += `<button class="${cls}" data-goto="${k}">${d.getDate()}</button>`;
+  }
+  return `<div class="mini"><div class="mh"><button data-act="miniprev">‹</button><span>${MONL[mini.getMonth()]} ${mini.getFullYear()}</span><button data-act="mininext">›</button></div>
+    <div class="g">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<span>${x}</span>`).join('')}${cells}</div></div>`;
+}
+
+function layoutLanes(segs) {
+  segs.sort((a, b) => a.s - b.s || b.e - a.e);
+  let cluster = [], lanes = [], end = 0;
+  const flush = () => { cluster.forEach(x => x.n = lanes.length); cluster = []; lanes = []; end = 0; };
+  for (const x of segs) {
+    if (cluster.length && x.s >= end) flush();
+    let li = lanes.findIndex(e => e <= x.s);
+    if (li < 0) { li = lanes.length; lanes.push(x.e); } else lanes[li] = x.e;
+    x.lane = li; cluster.push(x); end = Math.max(end, x.e);
+  }
+  flush(); return segs;
+}
+
+function evBadge(o) {
+  if (!o.ev.routine) return '';
+  const [d, n] = routineProgress(o.ev, o.date);
+  return `<span class="pr">${d === n && n ? '✓' : d + '/' + n}</span>`;
+}
+
+function gridHTML(days, occ) {
+  const H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hourH'));
+  const tk = ymd(today()); const now = new Date();
+  const head = days.map(d => `<div class="dh ${ymd(d) === tk ? 'today' : ''}" data-goto="${ymd(d)}" data-gotoview="day"><div class="n">${d.getDate()}</div><div class="w">${WDL[d.getDay()]}</div></div>`).join('');
+  const all = days.map(d => {
+    const ds = +d, de = +addDays(d, 1);
+    const chips = occ.filter(o => o.ev.allDay && +o.start < de && +o.end > ds)
+      .map(o => `<div class="chip solid" style="--c:${catColor(o.ev)}" data-eid="${o.ev.id}" data-occ="${o.date}">${esc(o.ev.title)}</div>`).join('');
+    return `<div class="ac" data-allday="${ymd(d)}">${chips}</div>`;
+  }).join('');
+  const cols = days.map(d => {
+    const ds = +d, de = +addDays(d, 1);
+    const segs = layoutLanes(occ.filter(o => !o.ev.allDay && +o.start < de && +o.end > ds)
+      .map(o => ({ o, s: Math.max(+o.start, ds), e: Math.min(+o.end, de) })));
+    const evs = segs.map(x => {
+      const top = (x.s - ds) / 36e5 * H, h = Math.max(18, (x.e - x.s) / 36e5 * H - 2);
+      const o = x.o, rec = o.ev.repeat && o.ev.repeat !== 'none';
+      const short = h < 34;
+      return `<div class="ev ${rec ? 'rec' : ''}" style="--c:${catColor(o.ev)};top:${top}px;height:${h}px;left:calc(${x.lane / x.n * 100}% + 2px);width:calc(${100 / x.n}% - 4px)" data-eid="${o.ev.id}" data-occ="${o.date}">
+        ${evBadge(o)}<div class="t">${esc(o.ev.title)}${short ? ` <span class="tm">${hm(o.start)}</span>` : ''}</div>${short ? '' : `<div class="tm">${hm(o.start)} – ${hm(o.end)}${rec ? ' ↻' : ''}</div>`}<div class="rz"></div></div>`;
+    }).join('');
+    const nl = ymd(d) === tk ? `<div class="nowline" style="top:${(now.getHours() * 60 + now.getMinutes()) / 60 * H}px"></div>` : '';
+    return `<div class="col ${ymd(d) === tk ? 'today' : ''}" data-date="${ymd(d)}">${evs}${nl}</div>`;
+  }).join('');
+  const hours = Array.from({ length: 24 }, (_, i) => `<div>${pad(i)}:00</div>`).join('');
+  return `<div class="tg" style="--n:${days.length}">
+    <div class="tg-head"><div></div>${head}</div>
+    <div class="tg-all"><div class="gut">ganztägig</div>${all}</div>
+    <div class="tg-body"><div class="tg-body-inner"><div class="hours">${hours}</div>${cols}</div></div></div>`;
+}
+
+// Monatsansicht: Einzeltermine vor seltenen Serien vor täglichen/wöchentlichen Routinen
+const prio = ev => ({ none: 0, yearly: 1, quarterlyNth: 1, monthlyNth: 1, monthly: 1, weekly: 2, daily: 3 })[ev.repeat || 'none'];
+function monthHTML(days, occ) {
+  const tk = ymd(today()); const m = cur.getMonth();
+  let rows = '';
+  for (let w = 0; w < 6; w++) {
+    let cells = '';
+    for (let i = 0; i < 7; i++) {
+      const d = days[w * 7 + i], ds = +d, de = +addDays(d, 1);
+      const list = occ.filter(o => +o.start < de && +o.end > ds).sort((a, b) => (b.ev.allDay - a.ev.allDay) || (prio(a.ev) - prio(b.ev)) || (a.start - b.start));
+      const max = 3;
+      const chips = list.slice(0, max).map(o => `<div class="chip ${o.ev.allDay ? 'solid' : ''}" style="--c:${catColor(o.ev)}" data-eid="${o.ev.id}" data-occ="${o.date}">${o.ev.allDay ? '' : hm(o.start) + ' '}${esc(o.ev.title)}</div>`).join('');
+      const more = list.length > max ? `<div class="more" data-goto="${ymd(d)}" data-gotoview="day">+${list.length - max} weitere</div>` : '';
+      cells += `<div class="mc ${d.getMonth() !== m ? 'out' : ''} ${ymd(d) === tk ? 'today' : ''}" data-mday="${ymd(d)}"><span class="dn" data-goto="${ymd(d)}" data-gotoview="day">${d.getDate() === 1 ? d.getDate() + '. ' + MON[d.getMonth()] : d.getDate()}</span>${chips}${more}</div>`;
+    }
+    rows += `<div class="wr">${cells}</div>`;
+  }
+  return `<div class="mv"><div class="wh">${['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'].map(x => `<span>${x}</span>`).join('')}</div>${rows}</div>`;
+}
+
+function myDayHTML() {
+  const pk = keyFor('day', sel);
+  const c = state.checks[pk] || {};
+  const top = (state.fields[pk] || {}).top3 || [];
+  const groups = [...new Set(state.tpl.day.map(i => i.group))];
+  const list = groups.map(g => `<h3>${esc(g)}</h3>` + state.tpl.day.filter(i => i.group === g).map(i =>
+    `<div class="ck ${c[i.id] ? 'done' : ''}"><input type="checkbox" id="md_${i.id}" data-check="${i.id}" data-pk="${pk}" ${c[i.id] ? 'checked' : ''}><label for="md_${i.id}">${esc(i.text)}</label></div>`).join('')).join('');
+  const prows = ['day', 'week', 'month', 'quarter', 'year'].map(k => {
+    const [d, n] = pct(k, sel);
+    return `<div class="prow" data-openroutine="${k}"><span>${KIND_NAMES[k]}</span><div class="prog"><i style="width:${n ? d / n * 100 : 0}%"></i></div><span class="meta">${d}/${n}</span></div>`;
+  }).join('');
+  return `<div class="row" style="justify-content:space-between"><h2>Mein Tag</h2>${myDayOpen ? '<button class="btn ghost sm" data-act="myday">✕</button>' : ''}</div>
+    <div class="meta">${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+    <h3>Top 3</h3><div class="top3">${[0, 1, 2].map(i => `<input type="text" data-f="top3" data-i="${i}" data-pk="${pk}" value="${esc(top[i])}" placeholder="${i + 1}.">`).join('')}</div>
+    ${list}
+    <h3>Routinen-Fortschritt</h3>${prows}`;
+}
+
+/* ---------- Maus/Touch im Zeitraster ---------- */
+const SNAP = 15;
+function attachGrid(body) {
+  const H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hourH'));
+  let drag = null;
+  const minAt = (y, r) => Math.max(0, Math.min(1440, (y - r.top) / H * 60));
+  const snap = m => Math.round(m / SNAP) * SNAP;
+  body.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const col = e.target.closest('.col'); if (!col) return;
+    const cols = [...body.querySelectorAll('.col')].map(c => ({ el: c, date: c.dataset.date, r: c.getBoundingClientRect() }));
+    const evEl = e.target.closest('.ev');
+    if (evEl) {
+      const ev = state.events.find(x => x.id === evEl.dataset.eid);
+      drag = { type: e.target.classList.contains('rz') ? 'resize' : 'move', ev, el: evEl, occ: evEl.dataset.occ, x0: e.clientX, y0: e.clientY, top0: evEl.offsetTop, h0: evEl.offsetHeight, col0: col.dataset.date, colDate: col.dataset.date, cols, moved: false };
+    } else {
+      const c = cols.find(c => c.date === col.dataset.date);
+      const m0 = Math.floor(minAt(e.clientY, c.r) / 30) * 30;
+      const g = document.createElement('div'); g.className = 'ghost'; col.appendChild(g);
+      drag = { type: 'create', c, m0, a: m0, b: m0 + 30, g };
+      paintGhost(drag);
+    }
+    body.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  function paintGhost(d) {
+    d.g.style.top = d.a / 60 * H + 'px'; d.g.style.height = (d.b - d.a) / 60 * H + 'px';
+    d.g.textContent = mm(d.a) + ' – ' + mm(d.b);
+  }
+  body.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (drag.type === 'create') {
+      const m = snap(minAt(e.clientY, drag.c.r));
+      drag.a = Math.min(drag.m0, m); drag.b = Math.max(drag.m0 + 30, m === drag.m0 ? drag.m0 + 30 : m);
+      if (m < drag.m0) drag.b = drag.m0 + 30;
+      paintGhost(drag); return;
+    }
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
+    if (drag.ev.repeat && drag.ev.repeat !== 'none') return;   // Serien nur per Dialog
+    drag.moved = true; drag.el.classList.add('dragging');
+    const dm = snap((e.clientY - drag.y0) / H * 60);
+    if (drag.type === 'resize') {
+      drag.dm = dm; drag.el.style.height = Math.max(H / 4, drag.h0 + dm / 60 * H) + 'px';
+    } else {
+      const tc = drag.cols.find(c => e.clientX >= c.r.left && e.clientX < c.r.right) || drag.cols.find(c => c.date === drag.colDate);
+      if (tc.date !== drag.colDate) { tc.el.appendChild(drag.el); drag.colDate = tc.date; }
+      drag.dm = dm;
+      drag.el.style.left = '2px'; drag.el.style.width = 'calc(100% - 4px)';
+      drag.el.style.top = (drag.top0 + dm / 60 * H) + 'px';
+    }
+  });
+  const end = () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.type === 'create') {
+      d.g.remove();
+      const base = parseD(d.c.date);
+      openDialog(null, null, { start: new Date(+base + d.a * 6e4), end: new Date(+base + d.b * 6e4) });
+      return;
+    }
+    if (!d.moved) { openDialog(d.ev, d.occ); return; }
+    const s = parseDT(d.ev.start), e = parseDT(d.ev.end);
+    if (d.type === 'resize') {
+      const ne = new Date(+e + (d.dm || 0) * 6e4);
+      d.ev.end = toDT(ne > s ? ne : new Date(+s + SNAP * 6e4));
+    } else {
+      const dayShift = Math.round((parseD(d.colDate) - parseD(d.col0)) / 864e5);
+      const shift = ms => { const x = new Date(ms); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + dayShift, x.getHours(), x.getMinutes() + (d.dm || 0)); };
+      d.ev.start = toDT(shift(+s)); d.ev.end = toDT(shift(+e));
+    }
+    save(); renderCal();
+  };
+  body.addEventListener('pointerup', end);
+  body.addEventListener('pointercancel', () => { if (drag?.g) drag.g.remove(); drag = null; renderCal(); });
+}
+const mm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+
+/* =========================================================
+   Termin-Dialog
+   ========================================================= */
+const dlg = document.getElementById('dlg');
+let dlgCtx = null;
+function openDialog(ev, occDate, preset) {
+  const isNew = !ev;
+  const now = new Date();
+  const s = ev ? parseDT(ev.start) : preset?.start || new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), now.getHours() + 1, 0);
+  let e = ev ? parseDT(ev.end) : preset?.end || new Date(+s + 30 * 6e4);
+  const allDay = ev ? !!ev.allDay : !!preset?.allDay;
+  if (allDay) e = addDays(dateOnly(e), -1);   // Anzeige: letzter Tag inklusiv
+  const rep = ev?.repeat || 'none';
+  const days = ev?.days || [s.getDay()];
+  dlgCtx = { ev, occDate: occDate || ymd(s) };
+  const cat = ev?.cat || 'termin';
+  dlg.innerHTML = `<form method="dialog" id="evform">
+    <div class="dlg-h"><span class="dot" id="f_dot" style="background:${CATS[cat].c};width:14px;height:14px"></span>
+      <input type="text" id="f_title" placeholder="Titel hinzufügen" value="${esc(ev?.title || '')}" autocomplete="off"></div>
+    <div class="dlg-b">
+      ${ev && rep !== 'none' ? `<div class="meta">Serientermin · Änderungen gelten für die ganze Serie. Geöffnet: ${fmt(parseD(dlgCtx.occDate), { weekday: 'long', day: 'numeric', month: 'long' })}</div>` : ''}
+      <div class="frow"><span>Kategorie</span><select id="f_cat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${k === cat ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
+      <div class="frow"><span>Beginn</span><div class="dt"><input type="date" id="f_sd" value="${ymd(s)}"><input type="time" id="f_st" step="900" value="${hm(s)}"></div></div>
+      <div class="frow"><span>Ende</span><div class="dt"><input type="date" id="f_ed" value="${ymd(e)}"><input type="time" id="f_et" step="900" value="${hm(e)}"></div></div>
+      <div class="frow"><span></span><label class="row" style="gap:6px"><input type="checkbox" id="f_allday" ${allDay ? 'checked' : ''}> Ganztägig</label></div>
+      <div class="frow"><span>Wiederholen</span><select id="f_rep"></select></div>
+      <div class="frow" id="r_days"><span>An Tagen</span><div class="days">${[1, 2, 3, 4, 5, 6, 0].map(x => `<label><input type="checkbox" value="${x}" ${days.includes(x) ? 'checked' : ''}>${WD[x]}</label>`).join('')}</div></div>
+      <div class="frow" id="r_until"><span>Endet am</span><input type="date" id="f_until" value="${ev?.until || ''}"></div>
+      <div class="frow"><span>Checkliste</span><select id="f_routine"><option value="">Keine</option>${Object.entries(ROUTINE_NAMES).map(([k, l]) => `<option value="${k}" ${ev?.routine === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div id="f_ck"></div>
+      <div class="frow" style="align-items:start"><span>Notizen</span><textarea id="f_notes" placeholder="Details, Ort, Agenda …">${esc(ev?.notes || '')}</textarea></div>
+    </div>
+    <div class="dlg-f">
+      ${isNew ? '' : (rep !== 'none' ? '<button type="button" class="btn danger" data-dlg="delone">Nur diesen löschen</button><button type="button" class="btn danger" data-dlg="delall">Serie löschen</button>' : '<button type="button" class="btn danger" data-dlg="delall">Löschen</button>')}
+      <span class="sp"></span>
+      <button type="button" class="btn" data-dlg="cancel">Abbrechen</button>
+      <button type="submit" class="btn pri" data-dlg="save">Speichern</button>
+    </div></form>`;
+  const $ = id => dlg.querySelector('#' + id);
+  const syncRep = keep => {
+    const v = keep ?? $('f_rep').value;
+    const ds = [...dlg.querySelectorAll('.days input:checked')].map(i => +i.value);
+    $('f_rep').innerHTML = ['none', 'daily', 'weekly', 'monthly', 'monthlyNth', 'quarterlyNth', 'yearly']
+      .map(r => `<option value="${r}" ${r === v ? 'selected' : ''}>${esc(repeatLabel(r, $('f_sd').value || ymd(s), r === 'weekly' ? ds : null))}</option>`).join('');
+    $('r_days').style.display = v === 'weekly' ? '' : 'none';
+    $('r_until').style.display = v === 'none' ? 'none' : '';
+  };
+  const syncAll = () => { $('f_st').style.visibility = $('f_et').style.visibility = $('f_allday').checked ? 'hidden' : ''; };
+  const syncCk = () => {
+    const k = $('f_routine').value;
+    if (!k) { $('f_ck').innerHTML = ''; return; }
+    const fake = { routine: k, groups: ev?.routine === k ? ev.groups : null };
+    const items = routineItems(fake); const pk = keyFor(k, parseD(dlgCtx.occDate)); const c = state.checks[pk] || {};
+    const done = items.filter(i => c[i.id]).length;
+    $('f_ck').innerHTML = `<div class="cklist"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:13px">${KIND_NAMES[k]}: ${esc(P[k].label(P[k].norm(parseD(dlgCtx.occDate))))}</b><span class="meta">${done}/${items.length}</span></div>
+      ${items.map(i => `<div class="ck ${c[i.id] ? 'done' : ''}"><input type="checkbox" id="dk_${i.id}" data-check="${i.id}" data-pk="${pk}" ${c[i.id] ? 'checked' : ''}><label for="dk_${i.id}">${esc(i.text)}</label></div>`).join('')}</div>`;
+  };
+  syncRep(rep); syncAll(); syncCk();
+  $('f_sd').addEventListener('change', () => {
+    // Ende mitverschieben
+    const ns = parseD($('f_sd').value), oldS = parseD(ymd(s)), oe = parseD($('f_ed').value);
+    if (!isNaN(ns)) { $('f_ed').value = ymd(addDays(oe, Math.round((ns - oldS) / 864e5))); }
+    syncRep();
+  });
+  $('f_st').addEventListener('change', () => {
+    const a = parseDT($('f_sd').value + 'T' + $('f_st').value), oa = s, b = parseDT($('f_ed').value + 'T' + $('f_et').value);
+    const nb = new Date(+a + Math.max(15 * 6e4, b - oa));
+    $('f_ed').value = ymd(nb); $('f_et').value = hm(nb);
+  });
+  $('f_rep').addEventListener('change', () => syncRep());
+  dlg.querySelector('.days').addEventListener('change', () => syncRep());
+  $('f_allday').addEventListener('change', syncAll);
+  $('f_routine').addEventListener('change', syncCk);
+  $('f_cat').addEventListener('change', () => $('f_dot').style.background = CATS[$('f_cat').value].c);
+  $('f_ck').addEventListener('change', e => { if (e.target.dataset.check) { toggleCheck(e.target); syncCk(); } });
+  $('evform').addEventListener('submit', e => { e.preventDefault(); saveDialog(); });
+  dlg.querySelector('.dlg-f').addEventListener('click', e => {
+    const a = e.target.dataset.dlg; if (!a || a === 'save') return;
+    if (a === 'cancel') return closeDialog();
+    if (a === 'delone') { dlgCtx.ev.ex = [...(dlgCtx.ev.ex || []), dlgCtx.occDate]; }
+    if (a === 'delall') { if (!confirm('Termin' + (dlgCtx.ev.repeat !== 'none' ? 'serie' : '') + ' „' + dlgCtx.ev.title + '" löschen?')) return; state.events = state.events.filter(x => x !== dlgCtx.ev); }
+    save(); closeDialog();
+  });
+  dlg.showModal();
+  if (isNew) $('f_title').focus();
+}
+function saveDialog() {
+  const $ = id => dlg.querySelector('#' + id);
+  const ev = dlgCtx.ev || { id: uid() };
+  const allDay = $('f_allday').checked;
+  let s, e;
+  if (allDay) { s = parseD($('f_sd').value); e = addDays(parseD($('f_ed').value), 1); if (e <= s) e = addDays(s, 1); }
+  else {
+    s = parseDT($('f_sd').value + 'T' + ($('f_st').value || '09:00'));
+    e = parseDT($('f_ed').value + 'T' + ($('f_et').value || '09:30'));
+    if (e <= s) e = new Date(+s + 30 * 6e4);
+  }
+  if (isNaN(s) || isNaN(e)) { alert('Bitte ein gültiges Datum angeben.'); return; }
+  const rep = $('f_rep').value;
+  const routine = $('f_routine').value;
+  Object.assign(ev, {
+    title: $('f_title').value.trim() || '(Ohne Titel)', cat: $('f_cat').value, allDay,
+    start: toDT(s), end: toDT(e), repeat: rep,
+    days: rep === 'weekly' ? [...dlg.querySelectorAll('.days input:checked')].map(i => +i.value) : undefined,
+    until: rep !== 'none' && $('f_until').value ? $('f_until').value : undefined,
+    routine: routine || undefined, groups: routine && ev.routine === routine ? ev.groups : undefined,
+    notes: $('f_notes').value
+  });
+  if (rep === 'weekly' && !ev.days.length) ev.days = [s.getDay()];
+  if (!dlgCtx.ev) state.events.push(ev);
+  save(); closeDialog();
+}
+function closeDialog() { dlg.close(); }
+dlg.addEventListener('close', () => { dlgCtx = null; if (tab === 'cal') renderCal(); });
+
+/* =========================================================
+   Routinen-Seite (Checklisten pro Periode)
+   ========================================================= */
+function stepOptions(sel) { return STEPS.map((s, i) => i ? `<option value="${i}" ${i == sel ? 'selected' : ''}>${i} · ${s}</option>` : '').join(''); }
+function fieldHTML(f, vals, pk) {
+  const v = vals[f.k];
+  if (f.type === 'list') {
+    const arr = Array.isArray(v) ? v : [];
+    let h = '';
+    for (let i = 0; i < f.n; i++) h += `<input type="text" data-f="${f.k}" data-i="${i}" data-pk="${pk}" value="${esc(arr[i])}" placeholder="${i + 1}.">`;
+    return `<div class="field list"><span>${esc(f.label)}</span>${h}</div>`;
+  }
+  if (f.type === 'text') return `<label class="field"><span>${esc(f.label)}</span><input type="text" data-f="${f.k}" data-pk="${pk}" value="${esc(v)}"></label>`;
+  return `<label class="field"><span>${esc(f.label)}</span><textarea data-f="${f.k}" data-pk="${pk}">${esc(v)}</textarea></label>`;
+}
+function routinesView() {
+  const kind = rkind;
+  const pk = kind + ':' + P[kind].key(rcur[kind]);
+  const c = state.checks[pk] || {};
+  const items = state.tpl[kind];
+  const done = items.filter(i => c[i.id]).length;
+  const groups = [...new Set(items.map(i => i.group))];
+  const isNow = P[kind].key(rcur[kind]) === P[kind].key(P[kind].norm(today()));
+  let list = '';
+  for (const g of groups) {
+    list += `<h3>${esc(g)}</h3>`;
+    for (const it of items.filter(i => i.group === g)) {
+      list += editMode
+        ? `<div class="item"><div class="edit">
+            <input type="text" data-edit="${it.id}" data-prop="group" value="${esc(it.group)}" style="max-width:120px">
+            <select data-edit="${it.id}" data-prop="step" style="max-width:170px">${stepOptions(it.step)}</select>
+            <input type="text" data-edit="${it.id}" data-prop="text" value="${esc(it.text)}"></div>
+            <button class="btn sm" data-del="${it.id}" title="Entfernen">✕</button></div>`
+        : `<div class="item ${c[it.id] ? 'done' : ''}"><input type="checkbox" id="c_${it.id}" data-check="${it.id}" data-pk="${pk}" ${c[it.id] ? 'checked' : ''}>
+            <label for="c_${it.id}">${esc(it.text)}</label><span class="badge" title="Schritt ${it.step}: ${esc(STEPS[it.step])}">${it.step} · ${esc(STEPS[it.step])}</span></div>`;
+    }
+  }
+  if (editMode) list += `<div class="addrow">
+      <input type="text" id="addGroup" placeholder="Gruppe" list="groupList" value="${esc(groups[0] || '')}">
+      <datalist id="groupList">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+      <select id="addStep">${stepOptions(1)}</select>
+      <input type="text" id="addText" placeholder="Neue Gewohnheit / Aufgabe">
+      <button class="btn pri" data-act="add">Hinzufügen</button></div>`;
+  const vals = state.fields[pk] || {};
+  return `
+    <div class="row" style="margin-bottom:14px"><div class="seg">${Object.entries(KIND_NAMES).map(([k, l]) => `<button data-rkind="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="pnav">
+      <button class="btn" data-act="rprev">‹</button>
+      <div class="lbl">${esc(P[kind].label(rcur[kind]))}</div>
+      ${isNow ? '' : '<button class="btn" data-act="rnow">Aktuell</button>'}
+      <button class="btn" data-act="rnext">›</button>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">${KIND_NAMES[kind]}: Checkliste</h2>
+        <button class="btn sm" data-act="edit">${editMode ? 'Fertig' : 'Bearbeiten'}</button></div>
+      <div class="prog" style="margin:6px 0 4px"><i style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>
+      <div class="meta" style="margin-bottom:8px">${done} von ${items.length} erledigt</div>
+      ${list}
+    </div>
+    <div class="card">${FIELDS[kind].map(f => fieldHTML(f, vals, pk)).join('')}</div>`;
+}
+
+function stratView() {
+  const s = state.strat;
+  const rows = AREAS.map((a, i) => `<tr><td>${esc(a)}</td>
+    ${['v5', 'y1', 'q'].map(c => `<td><textarea data-s="a${i}_${c}" placeholder="${{ v5: 'In 5 Jahren …', y1: 'Bis Ende des Jahres …', q: 'In den nächsten 90 Tagen …' }[c]}">${esc(s['a' + i + '_' + c])}</textarea></td>`).join('')}</tr>`).join('');
+  const f = x => `<label class="field"><span>${esc(x.label)}</span><textarea data-s="${x.k}" placeholder="${esc(x.ph)}">${esc(s[x.k])}</textarea></label>`;
+  return `
+    <p class="hint">Schritt 7: Die Strategie ist das Fundament. Hier wird das Denken erledigt, damit du im Alltag (Schritt 8) nur noch ausführst. Überarbeite diese Seite im Quartals- und Jahresreview.</p>
+    <div class="card">${STRAT.slice(0, 2).map(f).join('')}</div>
+    <div class="card"><h2>Lebensbereiche · lang-, mittel- und kurzfristig</h2>
+      <table><thead><tr><th></th><th>Langfristig · 5 Jahre</th><th>Dieses Jahr</th><th>Nächste 90 Tage</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card">${STRAT.slice(2).map(f).join('')}</div>`;
+}
+
+const STEP_INFO = [
+  ['Pflege dich', 'Duschen, Zähne, gepflegt aussehen: Wer sich selbst gut behandelt, sendet sich das Signal, es wert zu sein. Alles fängt bei dir an.', 'Morgenroutine und Abend-Reset im Kalender.'],
+  ['Ordne dein Reich', 'Dein Raum ist eine Verlängerung von dir. Unordnung erinnert ständig an Unerledigtes. Keine halben Sachen: Raum für Raum in Ordnung bringen.', 'Täglich 10-Min.-Reset · wöchentlich ein Bereich gründlich · monatlich eine Kategorie ausmisten · jährlich großes Ausmisten.'],
+  ['Geh raus', 'Bewegung, Sonnenlicht, andere Menschen. Die moderne Welt hält dich drinnen. Werde selbst zum Initiator, der Leute zusammenbringt.', 'Täglich Tageslicht und Kontakt · wöchentlich etwas initiieren (Kategorie „Soziales").'],
+  ['Schwitz', 'Sport ist die „Pille" für Energie, Laune, Klarheit, Lebenserwartung und Ausstrahlung. Was Energie kostet, gibt Energie.', 'Feste Trainingstermine im Kalender · monatlich Fortschritt messen.'],
+  ['Finanzen im Blick', 'Unbewusste Ausgaben und Abos laufen weiter, solange du nicht hinschaust. Kontostand täglich prüfen, auch wenn es wehtut.', 'Täglich Kontostand · wöchentlich Ausgaben · monatlich Abos & Budget · quartalsweise Vermögen.'],
+  ['Haken entfernen', 'Wovon bist du abhängig, um „normal" zu funktionieren? Benachrichtigungen aus, Newsletter abbestellen, entfolgen: raus aus dem Konsum-Kreislauf.', 'Fokusblöcke im Kalender · wöchentlich Bildschirmzeit · monatlich digital aufräumen.'],
+  ['Strategie', 'Kein Unternehmen arbeitet ohne Strategie, warum dann dein Leben? Was willst du, und woran scheiterst du typischerweise? Selbst eine einfache Strategie wirkt enorm.', 'Strategie-Seite · Quartals- und Jahresreview im Kalender.'],
+  ['Ausführen', 'Das Denken ist schon erledigt. Tu, was im Kalender steht, ohne es neu zu verhandeln. Je öfter die authentische Stimme gewinnt, desto stärker wird deine Identität.', 'Top 3 am Vorabend · Wenn-dann-Regeln · Wochenplanung.']
+];
+function stepsView() {
+  return `<p class="hint">Zusammengefasst aus dem Video „8 steps to unf*** your life" (Better Ideas). Jede Aufgabe in den Checklisten zeigt, zu welchem Schritt sie gehört.</p>
+  <div class="card">${STEP_INFO.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${s[0]}</b><p>${s[1]}</p><p class="meta">Im Planer: ${s[2]}</p></div></div>`).join('')}</div>`;
+}
+
+function settingsView() {
+  return `
+  <div class="card"><h2>In Outlook, Google oder Apple Kalender übernehmen</h2>
+    <p class="hint">Exportiert alle Termine inklusive Serien als .ics-Datei. In Outlook: Datei → Öffnen und exportieren → Importieren. Hinweis: Ein erneuter Import legt die Termine doppelt an.</p>
+    <button class="btn pri" data-act="ics">Kalenderdatei herunterladen</button>
+  </div>
+  <div class="card"><h2>Routine-Termine</h2>
+    <p class="hint">Legt die Standard-Routinetermine neu an (Morgenroutine, Fokusblock, Training, Abend-Reset, Wochen-, Monats-, Quartals- und Jahresreview). Deine eigenen Termine bleiben erhalten.</p>
+    <button class="btn" data-act="reseed">Routine-Termine zurücksetzen</button>
+  </div>
+  <div class="card"><h2>Datendatei</h2>
+    ${fileStatus === 'unsupported'
+      ? '<p class="hint">Dieser Browser kann nicht direkt in eine Datei speichern. Öffne den Planer in Chrome oder Edge, um deine Daten in einer eigenen Datei abzulegen. Bis dahin liegen sie im Browser, sichere sie über „Backup exportieren".</p>'
+      : `<p class="hint">Deine Daten (Termine, Häkchen, Notizen, Strategie) werden automatisch in eine JSON-Datei geschrieben, die du selbst auswählst. Lege sie außerhalb des Git-Ordners ab, z. B. in <b>Dokumente\\Lebensplaner</b>. In einem OneDrive-Ordner wird sie zwischen deinen Geräten synchronisiert.</p>
+      <p>${fileStatus === 'ok' ? `Verbunden mit <b>${esc(fileHandle.name)}</b>${lastSaved ? ' · zuletzt gespeichert ' + fmt(lastSaved, { day: 'numeric', month: 'short' }) + ' ' + hm(lastSaved) : ''}`
+        : fileStatus === 'needperm' ? `Datei <b>${esc(fileHandle.name)}</b> ist bekannt, braucht aber deine Erlaubnis.`
+        : fileStatus === 'error' ? `<span style="color:var(--warn)">Fehler: ${esc(fileError)}</span>` : 'Noch keine Datendatei gewählt.'}</p>
+      <div class="row">
+        ${fileStatus === 'needperm' || fileStatus === 'error' ? '<button class="btn pri" data-fact="reconnect">Verbinden</button>' : ''}
+        <button class="btn ${fileStatus === 'none' ? 'pri' : ''}" data-fact="new">Neue Datei anlegen</button>
+        <button class="btn" data-fact="open">Vorhandene Datei öffnen</button>
+        ${fileHandle ? '<button class="btn danger" data-fact="disconnect">Verbindung trennen</button>' : ''}
+      </div>`}
+  </div>
+  <div class="card"><h2>Backup &amp; Zurücksetzen</h2>
+    <p class="hint">Ein Backup ist eine Kopie deiner Daten als einmalige Datei, unabhängig von der Datendatei oben.</p>
+    <div class="row">
+      <button class="btn" data-act="export">Backup exportieren</button>
+      <button class="btn" data-act="import">Backup importieren</button>
+      <button class="btn danger" data-act="reset">Checklisten auf Standard zurücksetzen</button>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   Events (global)
+   ========================================================= */
+function toggleCheck(t) {
+  const pk = t.dataset.pk; state.checks[pk] = state.checks[pk] || {};
+  if (t.checked) state.checks[pk][t.dataset.check] = 1; else delete state.checks[pk][t.dataset.check];
+  save();
+}
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  tab = b.dataset.tab; editMode = false; history.replaceState(null, '', '#' + tab); render();
+});
+
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.check) { toggleCheck(t); render(); }
+  else if (t.dataset.cat) {
+    state.hidden = t.checked ? state.hidden.filter(x => x !== t.dataset.cat) : [...state.hidden, t.dataset.cat];
+    save(); renderCal();
+  }
+  else if (t.dataset.edit && t.dataset.prop !== 'text') {
+    const it = state.tpl[rkind].find(i => i.id === t.dataset.edit);
+    it[t.dataset.prop] = t.dataset.prop === 'step' ? +t.value : t.value; save(); render();
+  }
+});
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.f) {
+    const vals = state.fields[t.dataset.pk] = state.fields[t.dataset.pk] || {};
+    if (t.dataset.i !== undefined) { vals[t.dataset.f] = Array.isArray(vals[t.dataset.f]) ? vals[t.dataset.f] : []; vals[t.dataset.f][+t.dataset.i] = t.value; }
+    else vals[t.dataset.f] = t.value;
+    save();
+  } else if (t.dataset.s) { state.strat[t.dataset.s] = t.value; save(); }
+  else if (t.dataset.edit && t.dataset.prop === 'text') { state.tpl[rkind].find(i => i.id === t.dataset.edit).text = t.value; save(); }
+});
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'addText') addItem(); });
+
+function addItem() {
+  const text = document.getElementById('addText').value.trim(); if (!text) return;
+  state.tpl[rkind].push(T(document.getElementById('addGroup').value.trim() || 'Sonstiges', +document.getElementById('addStep').value, text));
+  save(); render(); document.getElementById('addText')?.focus();
+}
+
+app.addEventListener('click', e => {
+  const t = e.target;
+  // Termin anklicken (Monat / ganztägig)
+  const chip = t.closest('.chip');
+  if (chip) { openDialog(state.events.find(x => x.id === chip.dataset.eid), chip.dataset.occ); return; }
+  const g = t.closest('[data-goto]');
+  if (g) {
+    const d = parseD(g.dataset.goto);
+    cur = d; sel = d; mini = new Date(d.getFullYear(), d.getMonth(), 1);
+    if (g.dataset.gotoview) { view = g.dataset.gotoview; state.ui.view = view; save(); }
+    renderCal(); return;
+  }
+  const mc = t.closest('[data-mday]');
+  if (mc) { const d = parseD(mc.dataset.mday); openDialog(null, null, { start: new Date(+d + 9 * 36e5), end: new Date(+d + 9.5 * 36e5) }); return; }
+  const ad = t.closest('[data-allday]');
+  if (ad) { const d = parseD(ad.dataset.allday); openDialog(null, null, { start: d, end: addDays(d, 1), allDay: true }); return; }
+  const v = t.closest('[data-view]');
+  if (v) { view = v.dataset.view; state.ui.view = view; save(); renderCal(); return; }
+  const rk = t.closest('[data-rkind]');
+  if (rk) { rkind = rk.dataset.rkind; editMode = false; render(); return; }
+  const or = t.closest('[data-openroutine]');
+  if (or) { rkind = or.dataset.openroutine; rcur[rkind] = P[rkind].norm(sel); tab = 'routines'; editMode = false; history.replaceState(null, '', '#routines'); render(); return; }
+  const del = t.closest('[data-del]');
+  if (del) { state.tpl[rkind] = state.tpl[rkind].filter(i => i.id !== del.dataset.del); save(); render(); return; }
+  const b = t.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  const step = view === 'day' ? 1 : view === 'month' ? 0 : 7;
+  switch (a) {
+    case 'new': openDialog(null, null); break;
+    case 'today': cur = today(); sel = cur; mini = new Date(cur.getFullYear(), cur.getMonth(), 1); renderCal(); break;
+    case 'prev': case 'next': {
+      const dir = a === 'prev' ? -1 : 1;
+      cur = step ? addDays(cur, dir * step) : new Date(cur.getFullYear(), cur.getMonth() + dir, 1);
+      if (view === 'day') sel = cur;
+      mini = new Date(cur.getFullYear(), cur.getMonth(), 1); renderCal(); break;
+    }
+    case 'miniprev': mini = new Date(mini.getFullYear(), mini.getMonth() - 1, 1); renderCal(); break;
+    case 'mininext': mini = new Date(mini.getFullYear(), mini.getMonth() + 1, 1); renderCal(); break;
+    case 'myday': myDayOpen = !myDayOpen; renderCal(); break;
+    case 'rprev': rcur[rkind] = P[rkind].shift(rcur[rkind], -1); render(); break;
+    case 'rnext': rcur[rkind] = P[rkind].shift(rcur[rkind], 1); render(); break;
+    case 'rnow': rcur[rkind] = P[rkind].norm(today()); render(); break;
+    case 'edit': editMode = !editMode; render(); break;
+    case 'add': addItem(); break;
+    case 'export': download('lebensplaner-backup-' + ymd(today()) + '.json', JSON.stringify(state, null, 2), 'application/json'); break;
+    case 'import': document.getElementById('importFile').click(); break;
+    case 'reset':
+      if (confirm('Alle Checklisten auf die Standardvorlage zurücksetzen? Abhakungen, Notizen, Termine und Strategie bleiben erhalten.')) { state.tpl = JSON.parse(JSON.stringify(DEFAULTS)); save(); render(); }
+      break;
+    case 'reseed':
+      if (confirm('Standard-Routinetermine neu anlegen? Änderungen an diesen Terminen gehen verloren, eigene Termine bleiben.')) { state.events = state.events.filter(x => !x.seed).concat(seedEvents()); save(); alert('Routine-Termine wurden neu angelegt.'); }
+      break;
+    case 'ics': download('lebensplaner.ics', buildICS(), 'text/calendar'); break;
+  }
+});
+
+document.getElementById('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!s.tpl || !s.checks) throw new Error();
+    if (confirm('Backup importieren? Die aktuellen Daten werden ersetzt.')) {
+      state = normalize(s);
+      save(); render();
+    }
+  } catch (err) { alert('Diese Datei ist kein gültiges Planer-Backup.'); }
+  e.target.value = '';
+});
+
+function download(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- .ics-Export ---------- */
+function buildICS() {
+  const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const icsEsc = s => String(s).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const dt = d => ymd(d).replace(/-/g, '') + 'T' + hm(d).replace(':', '') + '00';
+  const L = [];
+  for (const ev of state.events) {
+    const s = parseDT(ev.start), e = parseDT(ev.end), sd = dateOnly(s);
+    const rep = ev.repeat || 'none';
+    // DTSTART auf das erste echte Vorkommen legen
+    const first = rep === 'none' ? sd : nextMatch(d => matches(ev, d, sd), sd);
+    const shift = Math.round((first - sd) / 864e5);
+    const fs = new Date(s.getFullYear(), s.getMonth(), s.getDate() + shift, s.getHours(), s.getMinutes());
+    const fe = new Date(e.getFullYear(), e.getMonth(), e.getDate() + shift, e.getHours(), e.getMinutes());
+    let rr = '';
+    const until = ev.until ? ';UNTIL=' + ev.until.replace(/-/g, '') + 'T235959' : '';
+    if (rep === 'daily') rr = 'FREQ=DAILY';
+    else if (rep === 'weekly') rr = 'FREQ=WEEKLY;BYDAY=' + (ev.days?.length ? ev.days : [sd.getDay()]).map(x => BY[x]).join(',');
+    else if (rep === 'monthly') rr = 'FREQ=MONTHLY;BYMONTHDAY=' + sd.getDate();
+    else if (rep === 'monthlyNth') rr = 'FREQ=MONTHLY;BYDAY=' + nth(sd) + BY[sd.getDay()];
+    else if (rep === 'quarterlyNth') rr = 'FREQ=MONTHLY;INTERVAL=3;BYDAY=' + nth(sd) + BY[sd.getDay()];
+    else if (rep === 'yearly') rr = 'FREQ=YEARLY';
+    let desc = ev.notes || '';
+    if (ev.routine) desc += (desc ? '\n\n' : '') + routineItems(ev).map(i => '☐ ' + i.text).join('\n');
+    L.push('BEGIN:VEVENT', 'UID:' + ev.id + '@lebensplaner', 'DTSTAMP:' + stamp,
+      ev.allDay ? 'DTSTART;VALUE=DATE:' + ymd(fs).replace(/-/g, '') : 'DTSTART:' + dt(fs),
+      ev.allDay ? 'DTEND;VALUE=DATE:' + ymd(fe).replace(/-/g, '') : 'DTEND:' + dt(fe));
+    if (rr) L.push('RRULE:' + rr + until);
+    if (ev.ex?.length) L.push(ev.allDay ? 'EXDATE;VALUE=DATE:' + ev.ex.map(x => x.replace(/-/g, '')).join(',') : 'EXDATE:' + ev.ex.map(x => x.replace(/-/g, '') + 'T' + hm(s).replace(':', '') + '00').join(','));
+    L.push('SUMMARY:' + icsEsc(ev.title), 'CATEGORIES:' + icsEsc((CATS[ev.cat] || CATS.termin).name));
+    if (desc) L.push('DESCRIPTION:' + icsEsc(desc));
+    L.push('END:VEVENT');
+  }
+  const enc = new TextEncoder();
+  const fold = l => { const out = []; let c = '', b = 0; for (const ch of l) { const n = enc.encode(ch).length; if (b + n > 74) { out.push(c); c = ' '; b = 1; } c += ch; b += n; } out.push(c); return out.join('\r\n'); };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lebensplaner//8 Schritte//DE', 'CALSCALE:GREGORIAN', ...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+
+/* Jetzt-Linie aktuell halten */
+setInterval(() => { if (tab === 'cal' && !dlg.open && !document.querySelector('.ghost,.dragging')) renderCal(); }, 60000);
+addEventListener('keydown', e => {
+  if (tab !== 'cal' || dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === 'n') { e.preventDefault(); openDialog(null, null); }
+  if (e.key === 't') app.querySelector('[data-act=today]')?.click();
+  if (e.key === 'ArrowLeft') app.querySelector('[data-act=prev]')?.click();
+  if (e.key === 'ArrowRight') app.querySelector('[data-act=next]')?.click();
+});
+
+document.getElementById('filebtn').addEventListener('click', () => {
+  if (fileStatus === 'needperm') return fileReconnect();
+  tab = 'settings'; editMode = false; history.replaceState(null, '', '#settings'); render();
+});
+
+render();
+renderFileUI();
+initFile();
+</script>
+</body>
+</html>
