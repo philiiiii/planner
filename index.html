@@ -106,7 +106,12 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;
 .ev .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev .tm{color:var(--muted);font-size:11px}
 .ev .rz{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize}
-.ev.rec .rz{display:none}
+#ask{width:min(380px,92vw)}
+.ask-b{padding:18px;display:flex;flex-direction:column;gap:8px}
+.ask-b h3{margin:0;font-size:15px;font-weight:600}
+.ask-b p{margin:0 0 6px}
+.ask-b .btn{padding:10px 12px;text-align:left}
+.ask-b .btn small{display:block;opacity:.8;font-size:12px;font-weight:400}
 .ev .pr{float:right;font-size:10px;font-weight:600;background:var(--panel);border-radius:8px;padding:0 5px;margin-left:4px;color:var(--c)}
 .ev.dragging{opacity:.85;box-shadow:0 4px 14px #0003;z-index:5}
 .chip{border-radius:3px;padding:1px 6px;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -255,8 +260,8 @@ td:first-child{font-weight:600;width:150px;padding-top:12px}
   /* Mein Tag als Vollbild-Panel */
   .myday.force{left:0;width:auto;top:0;bottom:calc(var(--navH) + env(safe-area-inset-bottom));z-index:28;padding-top:calc(14px + env(safe-area-inset-top))}
   /* Dialog als Vollbild */
-  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
-  dialog form{display:flex;flex-direction:column;height:100%}
+  #dlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+  #dlg form{display:flex;flex-direction:column;height:100%}
   .dlg-h{padding-top:calc(12px + env(safe-area-inset-top))}
   .dlg-b{max-height:none;flex:1}
   .dlg-f{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
@@ -282,6 +287,7 @@ td:first-child{font-weight:600;width:150px;padding-top:12px}
 <div id="warn"></div>
 <div id="app"></div>
 <dialog id="dlg"></dialog>
+<dialog id="ask"></dialog>
 <input type="file" id="importFile" accept="application/json" hidden>
 
 <script>
@@ -478,11 +484,17 @@ let state = null;
 try { state = JSON.parse(store.getItem(KEY)); } catch (e) {}
 state = normalize(state);
 // Browser-Speicher ist nur ein Zwischenspeicher; maßgeblich ist die Datendatei (sobald verbunden).
-const save = () => { if (store) store.setItem(KEY, JSON.stringify(state)); scheduleFileSave(); };
+// Jede Änderung wird sofort gespeichert: Browser-Zwischenspeicher + Datendatei.
+const save = () => {
+  state.savedAt = Date.now();
+  if (store) store.setItem(KEY, JSON.stringify(state));
+  writeNow();
+};
 
 /* ---------- Datendatei außerhalb des Repos (File System Access API, Chrome/Edge) ---------- */
 const FS_OK = 'showSaveFilePicker' in window && 'indexedDB' in window;
-let fileHandle = null, fileStatus = FS_OK ? 'none' : 'unsupported', lastMod = 0, lastSaved = null, saveTimer = null, fileError = '';
+let fileHandle = null, fileStatus = FS_OK ? 'none' : 'unsupported', lastMod = 0, lastSaved = null, fileError = '';
+let writing = false, writePending = false;
 const idb = {
   open: () => new Promise((res, rej) => { const r = indexedDB.open('lebensplaner', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
   async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('kv', mode); const r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r.result); tx.onerror = () => rej(tx.error); }); },
@@ -492,29 +504,36 @@ const idb = {
 };
 const PICK = { types: [{ description: 'Lebensplaner-Daten', accept: { 'application/json': ['.json'] } }], startIn: 'documents' };
 
-function scheduleFileSave() {
+// Sofort schreiben; kommt während des Schreibens eine weitere Änderung, wird direkt danach noch einmal geschrieben.
+function writeNow() {
   if (fileStatus !== 'ok') return;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(writeFile, 400);
+  if (writing) { writePending = true; return; }
+  writeFile();
 }
 async function writeFile() {
-  saveTimer = null;
+  writing = true;
   try {
-    const w = await fileHandle.createWritable();
-    await w.write(JSON.stringify(state, null, 1));
-    await w.close();
+    do {
+      writePending = false;
+      const w = await fileHandle.createWritable();
+      await w.write(JSON.stringify(state, null, 1));
+      await w.close();
+    } while (writePending);
     lastMod = (await fileHandle.getFile()).lastModified;
     lastSaved = new Date(); fileStatus = 'ok';
   } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); }
+  writing = false;
   renderFileUI();
 }
-async function loadFromFile() {
+// mode 'open': Inhalt der Datei übernehmen. mode 'sync': der neuere Stand gewinnt (Datei oder Browser).
+async function loadFromFile(mode = 'sync') {
   const f = await fileHandle.getFile();
   lastMod = f.lastModified;
   const txt = (await f.text()).trim();
   if (!txt) { await writeFile(); return; }          // neue, leere Datei → aktuellen Stand hineinschreiben
   const s = JSON.parse(txt);
   if (!s.tpl) throw new Error('Die Datei ist keine Lebensplaner-Datei.');
+  if (mode === 'sync' && (state.savedAt || 0) > (s.savedAt || f.lastModified)) { await writeFile(); return; }
   state = normalize(s);
   if (store) store.setItem(KEY, JSON.stringify(state));
   lastSaved = new Date(f.lastModified);
@@ -523,7 +542,7 @@ async function useHandle(h, mode) {
   fileHandle = h; fileStatus = 'ok'; fileError = '';
   try {
     await idb.set('handle', h);
-    if (mode === 'new') await writeFile(); else await loadFromFile();
+    if (mode === 'new') await writeFile(); else await loadFromFile(mode);
   } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); }
   render();
 }
@@ -535,10 +554,14 @@ async function fileOpen() {
   try { const [h] = await showOpenFilePicker(PICK); await useHandle(h, 'open'); }
   catch (e) { if (e.name !== 'AbortError') alert('Datei konnte nicht geöffnet werden: ' + e.message); }
 }
+let reconnecting = false;
 async function fileReconnect() {
+  if (reconnecting || !fileHandle) return;
+  reconnecting = true;
   try {
-    if (await fileHandle.requestPermission({ mode: 'readwrite' }) === 'granted') await useHandle(fileHandle, 'open');
+    if (await fileHandle.requestPermission({ mode: 'readwrite' }) === 'granted') await useHandle(fileHandle, 'sync');
   } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); renderFileUI(); }
+  reconnecting = false;
 }
 async function fileDisconnect() {
   if (!confirm('Verbindung zur Datendatei trennen? Die Datei bleibt erhalten, der Planer speichert dann nur noch im Browser.')) return;
@@ -554,12 +577,15 @@ async function initFile() {
     else { fileStatus = 'needperm'; renderFileUI(); }
   } catch (e) { fileStatus = 'error'; fileError = e.message || String(e); renderFileUI(); }
 }
+// Nach einem Browser-Neustart braucht der Browser einmal deine Erlaubnis. Die wird beim ersten Klick
+// automatisch angefragt (Chrome/Edge bieten dabei „Bei jedem Besuch zulassen" an).
+document.addEventListener('click', () => { if (fileStatus === 'needperm') fileReconnect(); }, true);
 // Wurde die Datei woanders geändert (z. B. per OneDrive von einem anderen PC)? Dann neu laden.
 addEventListener('focus', async () => {
-  if (fileStatus !== 'ok' || saveTimer || dlg.open) return;
-  try { const f = await fileHandle.getFile(); if (f.lastModified > lastMod) { await loadFromFile(); render(); } } catch (e) {}
+  if (fileStatus !== 'ok' || writing || dlg.open) return;
+  try { const f = await fileHandle.getFile(); if (f.lastModified > lastMod) { await loadFromFile('sync'); render(); } } catch (e) {}
 });
-addEventListener('beforeunload', e => { if (saveTimer) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (writing) { e.preventDefault(); e.returnValue = ''; } });
 
 function renderFileUI() {
   const name = fileHandle ? esc(fileHandle.name) : '';
@@ -574,7 +600,7 @@ function renderFileUI() {
   btn.textContent = st[0]; btn.className = 'filebtn ' + st[1];
   let w = '';
   if (!store && fileStatus !== 'ok') w = 'Dieser Browser erlaubt hier kein Speichern – Änderungen gehen beim Schließen verloren. Öffne die Datei direkt in Chrome oder Edge.';
-  if (fileStatus === 'needperm') w = `Der Browser braucht deine Erlaubnis, um wieder in <b>${name}</b> zu speichern. <button class="btn sm" data-fact="reconnect">Datendatei verbinden</button>`;
+  if (fileStatus === 'needperm') w = `Klick einmal irgendwo und erlaube den Zugriff, dann speichert der Planer wieder direkt in <b>${name}</b>. Tipp: „Bei jedem Besuch zulassen" wählen. <button class="btn sm" data-fact="reconnect">Jetzt verbinden</button>`;
   else if (fileStatus === 'none') w = `Deine Daten liegen noch nicht in einer eigenen Datei. Lege sie außerhalb des Git-Ordners an, z. B. in Dokumente\\Lebensplaner. <button class="btn sm" data-fact="new">Neue Datei anlegen</button> <button class="btn sm" data-fact="open">Vorhandene öffnen</button>`;
   else if (fileStatus === 'error') w = `Speichern in <b>${name}</b> fehlgeschlagen (${esc(fileError)}). <button class="btn sm" data-fact="reconnect">Erneut verbinden</button> <button class="btn sm" data-fact="open">Andere Datei öffnen</button>`;
   document.getElementById('warn').innerHTML = w ? `<div class="warnbar">${w}</div>` : '';
@@ -714,7 +740,7 @@ function renderCal() {
       <div class="cats"><h4>Meine Kalender</h4>
         ${Object.entries(CATS).map(([k, c]) => `<label><input type="checkbox" data-cat="${k}" ${state.hidden.includes(k) ? '' : 'checked'} style="accent-color:${c.c}"><span class="dot" style="background:${c.c}"></span>${c.name}</label>`).join('')}
       </div>
-      <div class="sidelinks meta">Ziehen im Raster legt einen Termin an. Einzeltermine lassen sich verschieben und unten an der Kante verlängern. Serien öffnest du per Klick.</div>
+      <div class="sidelinks meta">Ziehen im Raster legt einen Termin an. Termine lassen sich verschieben und unten an der Kante verlängern. Bei Serien wirst du gefragt: nur dieser Termin oder die ganze Serie.</div>
     </aside>
     <section class="calmain">
       <div class="toolbar">
@@ -878,7 +904,6 @@ function attachGrid(body) {
       paintGhost(drag); return;
     }
     if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
-    if (drag.ev.repeat && drag.ev.repeat !== 'none') return;   // Serien nur per Dialog
     drag.moved = true; drag.el.classList.add('dragging');
     const dm = snap((e.clientY - drag.y0) / H * 60);
     if (drag.type === 'resize') {
@@ -891,7 +916,7 @@ function attachGrid(body) {
       drag.el.style.top = (drag.top0 + dm / 60 * H) + 'px';
     }
   });
-  const end = () => {
+  const end = async () => {
     if (!drag) return;
     const d = drag; drag = null;
     if (d.type === 'create') {
@@ -900,15 +925,28 @@ function attachGrid(body) {
       openDialog(null, null, { start: new Date(+base + d.a * 6e4), end: new Date(+base + d.b * 6e4) });
       return;
     }
-    if (!d.moved) { openDialog(d.ev, d.occ); return; }
-    const s = parseDT(d.ev.start), e = parseDT(d.ev.end);
+    if (!d.moved) { openEvent(d.ev, d.occ); return; }
+    const rec = isRec(d.ev);
+    const mode = rec ? await askSeries(d.ev, d.occ, d.type === 'resize' ? 'resize' : 'move') : 'all';
+    if (!mode) { renderCal(); return; }
+    const [s, e] = mode === 'one' ? occTimes(d.ev, d.occ) : [parseDT(d.ev.start), parseDT(d.ev.end)];
+    let ns = s, ne = e;
     if (d.type === 'resize') {
-      const ne = new Date(+e + (d.dm || 0) * 6e4);
-      d.ev.end = toDT(ne > s ? ne : new Date(+s + SNAP * 6e4));
+      ne = new Date(+e + (d.dm || 0) * 6e4);
+      if (ne <= s) ne = new Date(+s + SNAP * 6e4);
     } else {
-      const dayShift = Math.round((parseD(d.colDate) - parseD(d.col0)) / 864e5);
-      const shift = ms => { const x = new Date(ms); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + dayShift, x.getHours(), x.getMinutes() + (d.dm || 0)); };
-      d.ev.start = toDT(shift(+s)); d.ev.end = toDT(shift(+e));
+      // Tägliche Serien lassen sich nur zeitlich verschieben, nicht auf einen anderen Tag
+      const dayShift = mode === 'all' && d.ev.repeat === 'daily' ? 0 : Math.round((parseD(d.colDate) - parseD(d.col0)) / 864e5);
+      const shift = x => new Date(x.getFullYear(), x.getMonth(), x.getDate() + dayShift, x.getHours(), x.getMinutes() + (d.dm || 0));
+      ns = shift(s); ne = shift(e);
+    }
+    if (mode === 'one') detachOccurrence(d.ev, d.occ, ns, ne);
+    else {
+      if (rec && d.ev.repeat === 'weekly' && d.ev.days?.length) {
+        const dd = Math.round((dateOnly(ns) - dateOnly(s)) / 864e5);
+        d.ev.days = d.ev.days.map(x => ((x + dd) % 7 + 7) % 7);
+      }
+      d.ev.start = toDT(ns); d.ev.end = toDT(ne);
     }
     save(); renderCal();
   };
@@ -922,27 +960,77 @@ const mm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
    ========================================================= */
 const dlg = document.getElementById('dlg');
 let dlgCtx = null;
-function openDialog(ev, occDate, preset) {
+
+/* ---------- Serien: nur dieser Termin oder ganze Serie ---------- */
+const isRec = ev => !!ev && !!ev.repeat && ev.repeat !== 'none';
+function occTimes(ev, occDate) {
+  const s = parseDT(ev.start), e = parseDT(ev.end), d = parseD(occDate);
+  const dur = Math.round((e - s) / 6e4);
+  return [new Date(d.getFullYear(), d.getMonth(), d.getDate(), s.getHours(), s.getMinutes()),
+          new Date(d.getFullYear(), d.getMonth(), d.getDate(), s.getHours(), s.getMinutes() + dur)];
+}
+// Löst ein Vorkommen als eigenständigen Termin aus der Serie (Ausnahme)
+function detachOccurrence(series, occDate, start, end) {
+  series.ex = [...new Set([...(series.ex || []), occDate])];
+  const x = JSON.parse(JSON.stringify(series));
+  delete x.days; delete x.until; delete x.ex; delete x.seed;
+  Object.assign(x, { id: uid(), repeat: 'none', seriesId: series.id, seriesDate: occDate, start: toDT(start), end: toDT(end) });
+  state.events.push(x);
+  return x;
+}
+const askDlg = document.getElementById('ask');
+function askSeries(ev, occDate, action) {
+  return new Promise(res => {
+    const when = fmt(parseD(occDate), { weekday: 'long', day: 'numeric', month: 'long' });
+    const q = { open: 'Was möchtest du öffnen?', move: 'Was möchtest du verschieben?', resize: 'Was möchtest du ändern?' }[action];
+    askDlg.innerHTML = `<div class="ask-b">
+      <h3>„${esc(ev.title)}" ist ein Serientermin</h3><p class="meta">${q}</p>
+      <button class="btn pri" data-ans="one">Nur diesen Termin<small>${esc(when)}</small></button>
+      <button class="btn" data-ans="all">Die ganze Serie<small>${esc(repeatLabel(ev.repeat, ev.start.slice(0, 10), ev.days))}</small></button>
+      <button class="btn ghost" data-ans="">Abbrechen</button></div>`;
+    let ans = null;
+    askDlg.onclick = e => { const b = e.target.closest('[data-ans]'); if (!b) return; ans = b.dataset.ans || null; askDlg.close(); };
+    askDlg.onclose = () => res(ans);
+    askDlg.showModal();
+  });
+}
+async function openEvent(ev, occDate) {
+  if (!ev) return;
+  if (!isRec(ev)) return openDialog(ev, occDate);
+  const mode = await askSeries(ev, occDate, 'open');
+  if (mode) openDialog(ev, occDate, null, mode);
+}
+
+function openDialog(ev, occDate, preset, mode) {
   const isNew = !ev;
+  const one = mode === 'one' && isRec(ev);
   const now = new Date();
-  const s = ev ? parseDT(ev.start) : preset?.start || new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), now.getHours() + 1, 0);
-  let e = ev ? parseDT(ev.end) : preset?.end || new Date(+s + 30 * 6e4);
+  let s, e;
+  if (one) [s, e] = occTimes(ev, occDate);
+  else {
+    s = ev ? parseDT(ev.start) : preset?.start || new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), now.getHours() + 1, 0);
+    e = ev ? parseDT(ev.end) : preset?.end || new Date(+s + 30 * 6e4);
+  }
   const allDay = ev ? !!ev.allDay : !!preset?.allDay;
   if (allDay) e = addDays(dateOnly(e), -1);   // Anzeige: letzter Tag inklusiv
-  const rep = ev?.repeat || 'none';
+  const rep = one ? 'none' : (ev?.repeat || 'none');
   const days = ev?.days || [s.getDay()];
-  dlgCtx = { ev, occDate: occDate || ymd(s) };
+  dlgCtx = { ev, occDate: occDate || ymd(s), one };
   const cat = ev?.cat || 'termin';
+  const whenOcc = fmt(parseD(dlgCtx.occDate), { weekday: 'long', day: 'numeric', month: 'long' });
+  const note = one ? `Einzelner Termin aus einer Serie (${whenOcc}). Änderungen gelten nur für diesen Termin.`
+    : isRec(ev) ? `Ganze Serie · Änderungen gelten für alle Termine dieser Serie. Datum = Beginn der Serie.`
+    : ev?.seriesId ? `Aus einer Serie gelöst (ursprünglich ${fmt(parseD(ev.seriesDate), { weekday: 'long', day: 'numeric', month: 'long' })}).` : '';
   dlg.innerHTML = `<form method="dialog" id="evform">
     <div class="dlg-h"><span class="dot" id="f_dot" style="background:${CATS[cat].c};width:14px;height:14px"></span>
       <input type="text" id="f_title" placeholder="Titel hinzufügen" value="${esc(ev?.title || '')}" autocomplete="off"></div>
     <div class="dlg-b">
-      ${ev && rep !== 'none' ? `<div class="meta">Serientermin · Änderungen gelten für die ganze Serie. Geöffnet: ${fmt(parseD(dlgCtx.occDate), { weekday: 'long', day: 'numeric', month: 'long' })}</div>` : ''}
+      ${note ? `<div class="meta">${esc(note)}</div>` : ''}
       <div class="frow"><span>Kategorie</span><select id="f_cat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${k === cat ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
       <div class="frow"><span>Beginn</span><div class="dt"><input type="date" id="f_sd" value="${ymd(s)}"><input type="time" id="f_st" step="900" value="${hm(s)}"></div></div>
       <div class="frow"><span>Ende</span><div class="dt"><input type="date" id="f_ed" value="${ymd(e)}"><input type="time" id="f_et" step="900" value="${hm(e)}"></div></div>
       <div class="frow"><span></span><label class="row" style="gap:6px"><input type="checkbox" id="f_allday" ${allDay ? 'checked' : ''}> Ganztägig</label></div>
-      <div class="frow"><span>Wiederholen</span><select id="f_rep"></select></div>
+      <div class="frow" ${one ? 'style="display:none"' : ''}><span>Wiederholen</span><select id="f_rep"></select></div>
       <div class="frow" id="r_days"><span>An Tagen</span><div class="days">${[1, 2, 3, 4, 5, 6, 0].map(x => `<label><input type="checkbox" value="${x}" ${days.includes(x) ? 'checked' : ''}>${WD[x]}</label>`).join('')}</div></div>
       <div class="frow" id="r_until"><span>Endet am</span><input type="date" id="f_until" value="${ev?.until || ''}"></div>
       <div class="frow"><span>Checkliste</span><select id="f_routine"><option value="">Keine</option>${Object.entries(ROUTINE_NAMES).map(([k, l]) => `<option value="${k}" ${ev?.routine === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -950,7 +1038,9 @@ function openDialog(ev, occDate, preset) {
       <div class="frow" style="align-items:start"><span>Notizen</span><textarea id="f_notes" placeholder="Details, Ort, Agenda …">${esc(ev?.notes || '')}</textarea></div>
     </div>
     <div class="dlg-f">
-      ${isNew ? '' : (rep !== 'none' ? '<button type="button" class="btn danger" data-dlg="delone">Nur diesen löschen</button><button type="button" class="btn danger" data-dlg="delall">Serie löschen</button>' : '<button type="button" class="btn danger" data-dlg="delall">Löschen</button>')}
+      ${isNew ? '' : one ? '<button type="button" class="btn danger" data-dlg="delone">Diesen Termin löschen</button>'
+        : isRec(ev) ? '<button type="button" class="btn danger" data-dlg="delall">Serie löschen</button>'
+        : '<button type="button" class="btn danger" data-dlg="delall">Löschen</button>'}
       <span class="sp"></span>
       <button type="button" class="btn" data-dlg="cancel">Abbrechen</button>
       <button type="submit" class="btn pri" data-dlg="save">Speichern</button>
@@ -996,8 +1086,8 @@ function openDialog(ev, occDate, preset) {
   dlg.querySelector('.dlg-f').addEventListener('click', e => {
     const a = e.target.dataset.dlg; if (!a || a === 'save') return;
     if (a === 'cancel') return closeDialog();
-    if (a === 'delone') { dlgCtx.ev.ex = [...(dlgCtx.ev.ex || []), dlgCtx.occDate]; }
-    if (a === 'delall') { if (!confirm('Termin' + (dlgCtx.ev.repeat !== 'none' ? 'serie' : '') + ' „' + dlgCtx.ev.title + '" löschen?')) return; state.events = state.events.filter(x => x !== dlgCtx.ev); }
+    if (a === 'delone') { dlgCtx.ev.ex = [...new Set([...(dlgCtx.ev.ex || []), dlgCtx.occDate])]; }
+    if (a === 'delall') { if (!confirm('Termin' + (isRec(dlgCtx.ev) ? 'serie' : '') + ' „' + dlgCtx.ev.title + '" löschen?')) return; state.events = state.events.filter(x => x !== dlgCtx.ev); }
     save(); closeDialog();
   });
   dlg.showModal();
@@ -1005,7 +1095,14 @@ function openDialog(ev, occDate, preset) {
 }
 function saveDialog() {
   const $ = id => dlg.querySelector('#' + id);
-  const ev = dlgCtx.ev || { id: uid() };
+  let ev;
+  if (dlgCtx.one) {
+    // Nur dieser Termin: als Ausnahme aus der Serie lösen
+    const series = dlgCtx.ev;
+    series.ex = [...new Set([...(series.ex || []), dlgCtx.occDate])];
+    ev = { id: uid(), seriesId: series.id, seriesDate: dlgCtx.occDate, routine: series.routine, groups: series.groups };
+    state.events.push(ev);
+  } else ev = dlgCtx.ev || { id: uid() };
   const allDay = $('f_allday').checked;
   let s, e;
   if (allDay) { s = parseD($('f_sd').value); e = addDays(parseD($('f_ed').value), 1); if (e <= s) e = addDays(s, 1); }
@@ -1337,7 +1434,7 @@ app.addEventListener('click', e => {
   // Touch: Tippen statt Ziehen im Zeitraster
   if (lastPointer === 'touch' && t.closest('.tg-body')) {
     const evEl = t.closest('.ev');
-    if (evEl) { openDialog(state.events.find(x => x.id === evEl.dataset.eid), evEl.dataset.occ); return; }
+    if (evEl) { openEvent(state.events.find(x => x.id === evEl.dataset.eid), evEl.dataset.occ); return; }
     const col = t.closest('.col');
     if (col) {
       const H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hourH'));
@@ -1354,7 +1451,7 @@ app.addEventListener('click', e => {
   }
   // Termin anklicken (Monat / ganztägig)
   const chip = t.closest('.chip');
-  if (chip) { openDialog(state.events.find(x => x.id === chip.dataset.eid), chip.dataset.occ); return; }
+  if (chip) { openEvent(state.events.find(x => x.id === chip.dataset.eid), chip.dataset.occ); return; }
   const g = t.closest('[data-goto]');
   if (g) {
     const d = parseD(g.dataset.goto);

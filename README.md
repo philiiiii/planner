@@ -4,14 +4,14 @@ Ein Routinen-System nach dem Video [„8 steps to unf\*\*\* your life"](https://
 
 **Öffnen:** `index.html` per Doppelklick in **Chrome oder Edge** öffnen.
 
-**Deine Daten** liegen in einer eigenen Datei außerhalb dieses Repos. Beim ersten Start auf *Neue Datei anlegen* klicken und z. B. `Dokumente\Lebensplaner\lebensplaner-daten.json` wählen. Danach speichert der Planer jede Änderung automatisch dorthin. Nach einem Browser-Neustart fragt er einmal mit *Datendatei verbinden* nach der Erlaubnis. Liegt die Datei in OneDrive, ist sie auf allen Geräten verfügbar. Die `.gitignore` verhindert, dass versehentlich Daten (`*.json`) ins Repo gelangen. In Firefox und Safari gibt es diese Funktion nicht; dort bleiben die Daten im Browser, und du sicherst sie mit *Einrichten → Backup exportieren*.
+**Deine Daten** liegen in einer eigenen Datei außerhalb dieses Repos. Beim ersten Start auf *Neue Datei anlegen* klicken und z. B. `Dokumente\Lebensplaner\lebensplaner-daten.json` wählen. Danach schreibt der Planer jede Änderung sofort dorthin. Nach einem Browser-Neustart fragt er beim ersten Klick einmal nach der Erlaubnis (am besten *Bei jedem Besuch zulassen* wählen). Liegt die Datei in OneDrive, ist sie auf allen Geräten verfügbar. Die `.gitignore` verhindert, dass versehentlich Daten (`*.json`) ins Repo gelangen. In Firefox und Safari gibt es diese Funktion nicht; dort bleiben die Daten im Browser, und du sicherst sie mit *Einrichten → Backup exportieren*.
 
 ## Bedienung (Kalender im Outlook-Stil)
 
 - **Ansichten:** Tag, Arbeitswoche, Woche, Monat. Links ein Mini-Kalender und Kategorien zum Ein- und Ausblenden, rechts „Mein Tag" mit Top 3 und Tages-Checkliste.
 - **Termin anlegen:** im Raster mit der Maus aufziehen, auf „Neuer Termin" klicken oder `N` drücken. Ein Klick auf die Ganztägig-Zeile legt einen ganztägigen Termin an.
-- **Verschieben und Verlängern:** Einzeltermine ziehen, an der Unterkante verlängern. Serien bearbeitest du per Klick im Dialog.
-- **Serien:** täglich, wöchentlich an bestimmten Tagen, monatlich (Datum oder z. B. „1. Samstag"), vierteljährlich, jährlich, optional mit Enddatum. Einzelne Vorkommen lassen sich löschen.
+- **Verschieben und Verlängern:** Termine ziehen, an der Unterkante verlängern.
+- **Serien:** täglich, wöchentlich an bestimmten Tagen, monatlich (Datum oder z. B. „1. Samstag"), vierteljährlich, jährlich, optional mit Enddatum. Beim Öffnen, Verschieben oder Verlängern eines Serientermins fragt der Planer: *Nur diesen Termin* oder *Die ganze Serie*. So verschiebst du z. B. die Abendroutine nur heute auf 22:00 oder dauerhaft.
 - **Checklisten am Termin:** Routine-Termine sind mit einer Checkliste verknüpft. Du hakst sie direkt im Termin ab, der Fortschritt steht am Termin (z. B. 3/5).
 - **Tastatur:** `N` neuer Termin, `T` heute, ←/→ blättern.
 
