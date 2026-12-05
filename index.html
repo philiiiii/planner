@@ -515,8 +515,10 @@ try { state = JSON.parse(store.getItem(KEY)); } catch (e) {}
 state = normalize(state);
 // Browser-Speicher ist nur ein Zwischenspeicher; maßgeblich ist die Datendatei (sobald verbunden).
 // Jede Änderung wird sofort gespeichert: Browser-Zwischenspeicher + Datendatei.
-const save = () => {
-  state.savedAt = Date.now();
+// keepStamp: automatische Änderungen (z. B. Haushalt auf heute schieben) sollen einen neueren Stand
+// in der Datendatei beim Abgleich nicht übertrumpfen
+const save = (keepStamp = false) => {
+  if (!keepStamp) state.savedAt = Date.now();
   if (store) store.setItem(KEY, JSON.stringify(state));
   writeNow();
 };
@@ -690,13 +692,22 @@ function repeatLabel(rep, sd, days, every) {
 const daysBetween = (a, b) => Math.round((dateOnly(b) - dateOnly(a)) / 864e5);
 const choreDue = ev => ev.start.slice(0, 10);
 const chores = () => state.events.filter(e => e.repeat === 'after');
+// Nicht erledigt: wandert automatisch auf heute (ev.origDue merkt sich die ursprüngliche Fälligkeit)
+function rollOverChores() {
+  const tk = ymd(today()); let changed = false;
+  for (const c of chores()) {
+    if (choreDue(c) >= tk) continue;
+    c.origDue = c.origDue || choreDue(c);
+    const [s, e] = occTimes(c, tk); c.start = toDT(s); c.end = toDT(e);
+    changed = true;
+  }
+  return changed;
+}
+const movedDays = ev => ev.origDue ? daysBetween(parseD(ev.origDue), parseD(choreDue(ev))) : 0;
 function choreOccurrences(ev, from, to) {
-  const out = [], tk = ymd(today());
+  const out = [];
   const [s, e] = occTimes(ev, choreDue(ev));
-  // Überfällig: wird heute angezeigt, bis es erledigt ist
-  const over = choreDue(ev) < tk ? daysBetween(parseD(choreDue(ev)), today()) : 0;
-  const [os, oe] = over ? occTimes(ev, tk) : [s, e];
-  if (oe > from && os < to) out.push({ ev, start: os, end: oe, date: ymd(os), over });
+  if (e > from && s < to) out.push({ ev, start: s, end: e, date: ymd(s), over: movedDays(ev) });
   // Erledigte Male als abgehakte Einträge (ganztägige Zeile)
   for (const d of ev.done || []) {
     const ds = parseD(d.date);
@@ -705,13 +716,15 @@ function choreOccurrences(ev, from, to) {
   return out;
 }
 function markDone(ev, date = ymd(today())) {
-  ev.done = [...(ev.done || []), { date, prev: ev.start, prevEnd: ev.end }].slice(-60);
+  ev.done = [...(ev.done || []), { date, prev: ev.start, prevEnd: ev.end, prevOrig: ev.origDue }].slice(-60);
   const [s, e] = occTimes(ev, ymd(addDays(parseD(date), Math.max(1, +ev.every || 7))));
-  ev.start = toDT(s); ev.end = toDT(e);
+  ev.start = toDT(s); ev.end = toDT(e); delete ev.origDue;
 }
 function undoDone(ev) {
   const d = ev.done?.pop(); if (!d) return;
   ev.start = d.prev; ev.end = d.prevEnd;
+  if (d.prevOrig) ev.origDue = d.prevOrig; else delete ev.origDue;
+  rollOverChores();
 }
 // Neue Aufgabe auf den Tag legen, an dem in den nächsten Tagen am wenigsten fällig ist
 function quietDay(span) {
@@ -728,7 +741,8 @@ function addChore(title, every, due) {
   state.events.push(ev); return ev;
 }
 const dueText = ev => {
-  const n = daysBetween(today(), parseD(choreDue(ev)));
+  const n = daysBetween(today(), parseD(choreDue(ev))), m = movedDays(ev);
+  if (m && n === 0) return `heute fällig · ${m === 1 ? 'seit gestern' : `seit ${m} Tagen`} verschoben`;
   return n < 0 ? `überfällig seit ${-n} Tag${n === -1 ? '' : 'en'}` : n === 0 ? 'heute fällig' : n === 1 ? 'morgen fällig' : `fällig in ${n} Tagen · ${fmt(parseD(choreDue(ev)), { weekday: 'short', day: 'numeric', month: 'short' })}`;
 };
 const lastDoneText = ev => ev.done?.length ? 'zuletzt ' + fmt(parseD(ev.done.at(-1).date), { day: 'numeric', month: 'short' }) : 'noch nie erledigt';
@@ -778,6 +792,7 @@ function renderNav() {
     `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"><span class="ic">${ic}</span><span class="tl" data-short="${sh || l}">${l}</span></button>`).join('');
 }
 function render() {
+  if (rollOverChores()) save(true);
   renderNav();
   renderFileUI();
   if (tab === 'cal') return renderCal();
@@ -895,7 +910,7 @@ function gridHTML(days, occ) {
       const top = (x.s - ds) / 36e5 * H, h = Math.max(18, (x.e - x.s) / 36e5 * H - 2);
       const o = x.o, rec = o.ev.repeat && o.ev.repeat !== 'none';
       const short = h < 34;
-      const extra = o.over ? ' · überfällig' : rec ? ' ↻' : '';
+      const extra = o.over ? ' · verschoben' : rec ? ' ↻' : '';
       return `<div class="ev ${rec ? 'rec' : ''} ${o.over ? 'over' : ''}" style="--c:${catColor(o.ev)};top:${top}px;height:${h}px;left:calc(${x.lane / x.n * 100}% + 2px);width:calc(${100 / x.n}% - 4px)" data-eid="${o.ev.id}" data-occ="${o.date}">
         ${evBadge(o)}<div class="t">${doneBox(o)}${esc(o.ev.title)}${short ? ` <span class="tm">${hm(o.start)}</span>` : ''}</div>${short ? '' : `<div class="tm">${hm(o.start)} – ${hm(o.end)}${extra}</div>`}<div class="rz"></div></div>`;
     }).join('');
@@ -953,7 +968,7 @@ function myDayHTML() {
   const due = chores().filter(c => choreDue(c) === sk || (isToday && choreDue(c) < sk)).sort((a, b) => choreDue(a) < choreDue(b) ? -1 : 1);
   const did = chores().filter(c => c.done?.some(d => d.date === sk));
   const house = due.length || did.length ? `<h3>Haushalt</h3>` +
-    due.map(c => `<div class="ck"><input type="checkbox" id="hh_${c.id}" data-done="${c.id}" data-on="${sk}"><label for="hh_${c.id}">${esc(c.title)}${choreDue(c) < sk ? ` <span class="over-t">${esc(dueText(c))}</span>` : ''}</label></div>`).join('') +
+    due.map(c => `<div class="ck"><input type="checkbox" id="hh_${c.id}" data-done="${c.id}" data-on="${sk}"><label for="hh_${c.id}">${esc(c.title)}${c.origDue && isToday ? ` <span class="over-t">${esc(dueText(c).replace('heute fällig · ', ''))}</span>` : ''}</label></div>`).join('') +
     did.map(c => `<div class="ck done"><input type="checkbox" id="hh_${c.id}" checked ${c.done.at(-1).date === sk ? `data-undo="${c.id}"` : 'disabled'}><label for="hh_${c.id}">${esc(c.title)} <span class="meta">· wieder in ${c.every} T.</span></label></div>`).join('') : '';
   return `<div class="row" style="justify-content:space-between"><h2>Mein Tag</h2>${myDayOpen ? '<button class="btn ghost sm" data-act="myday">✕</button>' : ''}</div>
     <div class="meta">${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
@@ -1044,6 +1059,7 @@ function attachGrid(body) {
         const dd = Math.round((dateOnly(ns) - dateOnly(s)) / 864e5);
         d.ev.days = d.ev.days.map(x => ((x + dd) % 7 + 7) % 7);
       }
+      if (d.ev.origDue && ymd(ns) !== ymd(s)) delete d.ev.origDue;
       d.ev.start = toDT(ns); d.ev.end = toDT(ne);
     }
     save(); renderCal();
@@ -1222,6 +1238,8 @@ function saveDialog() {
   if (isNaN(s) || isNaN(e)) { alert('Bitte ein gültiges Datum angeben.'); return; }
   const rep = $('f_rep').value;
   const routine = $('f_routine').value;
+  // Fälligkeit von Hand geändert: nicht mehr als „verschoben" markieren
+  if (ev.origDue && (rep !== 'after' || toDT(s).slice(0, 10) !== ev.start.slice(0, 10))) delete ev.origDue;
   Object.assign(ev, {
     title: $('f_title').value.trim() || '(Ohne Titel)', cat: $('f_cat').value, allDay,
     start: toDT(s), end: toDT(e), repeat: rep,
@@ -1260,7 +1278,7 @@ function choresView() {
   const list = chores().sort((a, b) => choreDue(a) < choreDue(b) ? -1 : choreDue(a) > choreDue(b) ? 1 : a.title.localeCompare(b.title));
   const tk = ymd(today());
   const rows = list.map(c => {
-    const due = choreDue(c), cls = due < tk ? 'over-t' : due === tk ? 'today-t' : 'meta';
+    const due = choreDue(c), cls = due < tk || c.origDue ? 'over-t' : due === tk ? 'today-t' : 'meta';
     return `<div class="item chore"><input type="checkbox" data-done="${c.id}" title="Heute erledigt">
       <div class="ch-main" data-openchore="${c.id}"><div class="ch-t">${esc(c.title)}</div>
         <div class="meta"><span class="${cls}">${esc(dueText(c))}</span> · alle ${c.every} Tage · ${esc(lastDoneText(c))}</div></div>
@@ -1271,7 +1289,7 @@ function choresView() {
   return `${routineSeg()}
     <div class="card">
       <h2 style="margin:0 0 4px">Haushalt</h2>
-      <div class="meta" style="margin-bottom:10px">Jede Aufgabe ist <b>X Tage nach dem Erledigen</b> wieder fällig. Hake sie hier, in „Mein Tag" oder direkt im Kalender (Kreis am Termin) ab. Was liegen bleibt, rutscht als überfällig auf heute.</div>
+      <div class="meta" style="margin-bottom:10px">Jede Aufgabe ist <b>X Tage nach dem Erledigen</b> wieder fällig. Hake sie hier, in „Mein Tag" oder direkt im Kalender (Kreis am Termin) ab. Was liegen bleibt, wandert automatisch auf den nächsten Tag (rot markiert), bis du es erledigst.</div>
       ${rows || '<div class="meta" style="padding:8px 0">Noch keine Haushaltsaufgaben. Lege unten eine an oder übernimm Vorschläge.</div>'}
       <div class="addrow chorerow">
         <input type="text" id="chTitle" placeholder="Neue Aufgabe, z. B. Bad putzen">
@@ -1736,7 +1754,11 @@ function buildICS() {
 }
 
 /* Jetzt-Linie aktuell halten */
-setInterval(() => { if (tab === 'cal' && !dlg.open && !document.querySelector('.dragghost,.dragging')) renderCal(); }, 60000);
+setInterval(() => {
+  if (dlg.open || document.querySelector('.dragghost,.dragging')) return;
+  if (rollOverChores()) { save(true); if (tab === 'cal' || tab === 'routines') render(); }   // nach Mitternacht
+  else if (tab === 'cal') renderCal();
+}, 60000);
 addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && tab === 'strat' && state.ui.wiz) { e.preventDefault(); app.querySelector('[data-wiz=next]')?.click(); return; }
   if (tab !== 'cal' || dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
