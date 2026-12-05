@@ -113,6 +113,25 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;
 .ask-b .btn{padding:10px 12px;text-align:left}
 .ask-b .btn small{display:block;opacity:.8;font-size:12px;font-weight:400}
 .ev .pr{float:right;font-size:10px;font-weight:600;background:var(--panel);border-radius:8px;padding:0 5px;margin-left:4px;color:var(--c)}
+.cbx{display:inline-grid;place-items:center;width:13px;height:13px;border:1.5px solid var(--c);border-radius:50%;margin-right:5px;vertical-align:-2px;cursor:pointer;font-size:9px;line-height:1;background:var(--panel);color:#fff;flex:none}
+.cbx:hover{background:color-mix(in srgb,var(--c) 35%,var(--panel))}
+.cbx.on{background:var(--c);border-color:var(--c)}
+.chip.solid .cbx{border-color:#fff;background:transparent}
+.chip.solid .cbx:hover{background:#fff6}
+.chip.done{background:transparent;color:var(--muted);text-decoration:line-through;border-left-color:color-mix(in srgb,var(--c) 45%,transparent)}
+.chip.done .cbx{text-decoration:none}
+.ev.over,.chip.over{box-shadow:inset 0 0 0 1.5px #c50f1f}
+.over-t{color:#c50f1f;font-weight:600}
+.today-t{color:var(--accent);font-weight:600}
+.chorebox{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:10px;background:var(--line2)}
+.item.chore{align-items:center}
+.ch-main{flex:1;cursor:pointer;min-width:0}
+.ch-main:hover .ch-t{text-decoration:underline}
+.ch-t{font-weight:600}
+.addrow.chorerow{grid-template-columns:1fr auto auto auto;align-items:center}
+.chorerow label{display:flex;align-items:center;gap:4px;white-space:nowrap;flex-wrap:nowrap}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.ideas .btn{font-weight:400}
 .ev.dragging{opacity:.85;box-shadow:0 4px 14px #0003;z-index:5}
 .chip{border-radius:3px;padding:1px 6px;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:color-mix(in srgb,var(--c) 16%,var(--panel));border-left:3px solid var(--c)}
@@ -215,6 +234,8 @@ td:first-child{font-weight:600;width:150px;padding-top:12px}
 @media (max-width:760px){
   :root{--navH:58px}
   .side{display:none}.addrow,.grid2{grid-template-columns:1fr}
+  .addrow.chorerow{grid-template-columns:1fr 1fr}.chorerow #chTitle,.chorerow .btn{grid-column:1/-1}
+  .seg{max-width:100%;overflow-x:auto}
   table,tbody,tr,td,th{display:block}thead{display:none}td:first-child{width:auto}
   .topbar{padding:0 12px;padding-top:env(safe-area-inset-top);height:calc(46px + env(safe-area-inset-top))}
   .filebtn{max-width:52vw}
@@ -404,8 +425,17 @@ const CATS = {
   fokus:    { name: 'Fokus & Arbeit', c: '#8764b8' },
   sozial:   { name: 'Soziales',       c: '#c239b3' },
   finanzen: { name: 'Finanzen',       c: '#038387' },
+  haushalt: { name: 'Haushalt',       c: '#986f0b' },
   privat:   { name: 'Privat',         c: '#7a7574' }
 };
+// Typische Haushaltsaufgaben: [Titel, alle X Tage]
+const CHORE_IDEAS = [
+  ['Pflanzen gießen', 4], ['Staubsaugen', 7], ['Bad putzen', 7], ['Handtücher wechseln', 7], ['Küche gründlich putzen (Herd, Flächen, Spüle)', 7],
+  ['Bettwäsche wechseln', 14], ['Böden wischen', 14], ['Staub wischen', 14], ['Kühlschrank auswischen & aussortieren', 30],
+  ['Mülleimer reinigen', 30], ['Kaffeemaschine / Wasserkocher entkalken', 30], ['Duschkopf & Armaturen entkalken', 30], ['Abflüsse reinigen', 30],
+  ['Waschmaschine pflegen (Flusensieb, Leerwaschgang)', 60], ['Backofen & Mikrowelle reinigen', 60], ['Fenster putzen', 90],
+  ['Matratze wenden', 90], ['Rauchmelder testen', 180]
+];
 const KIND_NAMES = { day: 'Tag', week: 'Woche', month: 'Monat', quarter: 'Quartal', year: 'Jahr' };
 const ROUTINE_NAMES = { day: 'Tagesroutine', week: 'Wochenroutine', month: 'Monatsroutine', quarter: 'Quartalsroutine', year: 'Jahresroutine' };
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -630,6 +660,7 @@ function matches(ev, d, sd) {
   }
 }
 function occurrences(ev, from, to) {
+  if (ev.repeat === 'after') return choreOccurrences(ev, from, to);
   const s = parseDT(ev.start), e = parseDT(ev.end), sd = dateOnly(s);
   const dur = Math.max(15, Math.round((e - s) / 60000));
   const out = [];
@@ -641,10 +672,11 @@ function occurrences(ev, from, to) {
   }
   return out;
 }
-function repeatLabel(rep, sd, days) {
+function repeatLabel(rep, sd, days, every) {
   const d = parseD(sd);
   return {
     none: 'Nie', daily: 'Täglich',
+    after: every ? `Alle ${every} Tage nach Erledigung` : 'X Tage nach Erledigung (Haushalt)',
     weekly: 'Wöchentlich' + (days && days.length ? ' (' + [1, 2, 3, 4, 5, 6, 0].filter(x => days.includes(x)).map(x => WD[x]).join(', ') + ')' : ''),
     monthly: 'Monatlich am ' + d.getDate() + '.',
     monthlyNth: 'Monatlich am ' + nth(d) + '. ' + WDL[d.getDay()],
@@ -652,6 +684,54 @@ function repeatLabel(rep, sd, days) {
     yearly: 'Jährlich am ' + d.getDate() + '. ' + MONL[d.getMonth()]
   }[rep || 'none'];
 }
+
+/* ---------- Haushaltsaufgaben: wieder fällig X Tage nach Erledigung ----------
+   ev.start = nächste Fälligkeit, ev.every = Abstand in Tagen, ev.done = [{date, prev, prevEnd}] */
+const daysBetween = (a, b) => Math.round((dateOnly(b) - dateOnly(a)) / 864e5);
+const choreDue = ev => ev.start.slice(0, 10);
+const chores = () => state.events.filter(e => e.repeat === 'after');
+function choreOccurrences(ev, from, to) {
+  const out = [], tk = ymd(today());
+  const [s, e] = occTimes(ev, choreDue(ev));
+  // Überfällig: wird heute angezeigt, bis es erledigt ist
+  const over = choreDue(ev) < tk ? daysBetween(parseD(choreDue(ev)), today()) : 0;
+  const [os, oe] = over ? occTimes(ev, tk) : [s, e];
+  if (oe > from && os < to) out.push({ ev, start: os, end: oe, date: ymd(os), over });
+  // Erledigte Male als abgehakte Einträge (ganztägige Zeile)
+  for (const d of ev.done || []) {
+    const ds = parseD(d.date);
+    if (ds >= addDays(from, -1) && ds < to && +addDays(ds, 1) > +from) out.push({ ev, start: ds, end: addDays(ds, 1), date: d.date, doneEntry: true });
+  }
+  return out;
+}
+function markDone(ev, date = ymd(today())) {
+  ev.done = [...(ev.done || []), { date, prev: ev.start, prevEnd: ev.end }].slice(-60);
+  const [s, e] = occTimes(ev, ymd(addDays(parseD(date), Math.max(1, +ev.every || 7))));
+  ev.start = toDT(s); ev.end = toDT(e);
+}
+function undoDone(ev) {
+  const d = ev.done?.pop(); if (!d) return;
+  ev.start = d.prev; ev.end = d.prevEnd;
+}
+// Neue Aufgabe auf den Tag legen, an dem in den nächsten Tagen am wenigsten fällig ist
+function quietDay(span) {
+  let best = today(), min = Infinity;
+  for (let i = 0; i < Math.min(span, 14); i++) {
+    const d = ymd(addDays(today(), i)), n = chores().filter(c => choreDue(c) === d || (i === 0 && choreDue(c) < d)).length;
+    if (n < min) { min = n; best = addDays(today(), i); }
+  }
+  return best;
+}
+function addChore(title, every, due) {
+  const d = due || quietDay(every);
+  const ev = { id: uid(), title, cat: 'haushalt', allDay: true, start: ymd(d) + 'T00:00', end: ymd(addDays(d, 1)) + 'T00:00', repeat: 'after', every, done: [], notes: '' };
+  state.events.push(ev); return ev;
+}
+const dueText = ev => {
+  const n = daysBetween(today(), parseD(choreDue(ev)));
+  return n < 0 ? `überfällig seit ${-n} Tag${n === -1 ? '' : 'en'}` : n === 0 ? 'heute fällig' : n === 1 ? 'morgen fällig' : `fällig in ${n} Tagen · ${fmt(parseD(choreDue(ev)), { weekday: 'short', day: 'numeric', month: 'short' })}`;
+};
+const lastDoneText = ev => ev.done?.length ? 'zuletzt ' + fmt(parseD(ev.done.at(-1).date), { day: 'numeric', month: 'short' }) : 'noch nie erledigt';
 
 /* Fortschritt einer verknüpften Checkliste */
 function routineItems(ev) {
@@ -740,7 +820,7 @@ function renderCal() {
       <div class="cats"><h4>Meine Kalender</h4>
         ${Object.entries(CATS).map(([k, c]) => `<label><input type="checkbox" data-cat="${k}" ${state.hidden.includes(k) ? '' : 'checked'} style="accent-color:${c.c}"><span class="dot" style="background:${c.c}"></span>${c.name}</label>`).join('')}
       </div>
-      <div class="sidelinks meta">Ziehen im Raster legt einen Termin an. Termine lassen sich verschieben und unten an der Kante verlängern. Bei Serien wirst du gefragt: nur dieser Termin oder die ganze Serie.</div>
+      <div class="sidelinks meta">Ziehen im Raster legt einen Termin an. Termine lassen sich verschieben und unten an der Kante verlängern. Bei Serien wirst du gefragt: nur dieser Termin oder die ganze Serie. Haushaltsaufgaben hakst du mit dem Kreis ab, dann sind sie X Tage später wieder dran.</div>
     </aside>
     <section class="calmain">
       <div class="toolbar">
@@ -803,20 +883,21 @@ function gridHTML(days, occ) {
   const head = days.map(d => `<div class="dh ${ymd(d) === tk ? 'today' : ''}" data-goto="${ymd(d)}" data-gotoview="day"><div class="n">${d.getDate()}</div><div class="w">${(narrow() && days.length > 1 ? WD : WDL)[d.getDay()]}</div></div>`).join('');
   const all = days.map(d => {
     const ds = +d, de = +addDays(d, 1);
-    const chips = occ.filter(o => o.ev.allDay && +o.start < de && +o.end > ds)
-      .map(o => `<div class="chip solid" style="--c:${catColor(o.ev)}" data-eid="${o.ev.id}" data-occ="${o.date}">${esc(o.ev.title)}</div>`).join('');
+    const chips = occ.filter(o => (o.ev.allDay || o.doneEntry) && +o.start < de && +o.end > ds)
+      .sort((a, b) => !!a.doneEntry - !!b.doneEntry).map(o => chipHTML(o, true)).join('');
     return `<div class="ac" data-allday="${ymd(d)}">${chips}</div>`;
   }).join('');
   const cols = days.map(d => {
     const ds = +d, de = +addDays(d, 1);
-    const segs = layoutLanes(occ.filter(o => !o.ev.allDay && +o.start < de && +o.end > ds)
+    const segs = layoutLanes(occ.filter(o => !o.ev.allDay && !o.doneEntry && +o.start < de && +o.end > ds)
       .map(o => ({ o, s: Math.max(+o.start, ds), e: Math.min(+o.end, de) })));
     const evs = segs.map(x => {
       const top = (x.s - ds) / 36e5 * H, h = Math.max(18, (x.e - x.s) / 36e5 * H - 2);
       const o = x.o, rec = o.ev.repeat && o.ev.repeat !== 'none';
       const short = h < 34;
-      return `<div class="ev ${rec ? 'rec' : ''}" style="--c:${catColor(o.ev)};top:${top}px;height:${h}px;left:calc(${x.lane / x.n * 100}% + 2px);width:calc(${100 / x.n}% - 4px)" data-eid="${o.ev.id}" data-occ="${o.date}">
-        ${evBadge(o)}<div class="t">${esc(o.ev.title)}${short ? ` <span class="tm">${hm(o.start)}</span>` : ''}</div>${short ? '' : `<div class="tm">${hm(o.start)} – ${hm(o.end)}${rec ? ' ↻' : ''}</div>`}<div class="rz"></div></div>`;
+      const extra = o.over ? ' · überfällig' : rec ? ' ↻' : '';
+      return `<div class="ev ${rec ? 'rec' : ''} ${o.over ? 'over' : ''}" style="--c:${catColor(o.ev)};top:${top}px;height:${h}px;left:calc(${x.lane / x.n * 100}% + 2px);width:calc(${100 / x.n}% - 4px)" data-eid="${o.ev.id}" data-occ="${o.date}">
+        ${evBadge(o)}<div class="t">${doneBox(o)}${esc(o.ev.title)}${short ? ` <span class="tm">${hm(o.start)}</span>` : ''}</div>${short ? '' : `<div class="tm">${hm(o.start)} – ${hm(o.end)}${extra}</div>`}<div class="rz"></div></div>`;
     }).join('');
     const nl = ymd(d) === tk ? `<div class="nowline" style="top:${(now.getHours() * 60 + now.getMinutes()) / 60 * H}px"></div>` : '';
     return `<div class="col ${ymd(d) === tk ? 'today' : ''}" data-date="${ymd(d)}">${evs}${nl}</div>`;
@@ -828,8 +909,16 @@ function gridHTML(days, occ) {
     <div class="tg-body"><div class="tg-body-inner"><div class="hours">${hours}</div>${cols}</div></div></div>`;
 }
 
+// Abhak-Kreis für Haushaltsaufgaben (offen = erledigen, abgehakt = letzter Eintrag rückgängig)
+const doneBox = o => o.ev.repeat !== 'after' ? '' : o.doneEntry
+  ? `<span class="cbx on" ${o.ev.done?.at(-1)?.date === o.date ? `data-undo="${o.ev.id}" title="Rückgängig"` : ''}>✓</span>`
+  : `<span class="cbx" data-done="${o.ev.id}" title="Erledigt – wieder fällig in ${o.ev.every} Tagen"></span>`;
+function chipHTML(o, solid) {
+  const cls = o.doneEntry ? 'done' : solid ? 'solid' : '';
+  return `<div class="chip ${cls} ${o.over ? 'over' : ''}" style="--c:${catColor(o.ev)}" data-eid="${o.ev.id}" data-occ="${o.date}" title="${esc(o.ev.title)}${o.ev.repeat === 'after' && !o.doneEntry ? ' · ' + esc(dueText(o.ev)) : ''}">${doneBox(o)}${o.ev.allDay || o.doneEntry ? '' : hm(o.start) + ' '}${esc(o.ev.title)}</div>`;
+}
 // Monatsansicht: Einzeltermine vor seltenen Serien vor täglichen/wöchentlichen Routinen
-const prio = ev => ({ none: 0, yearly: 1, quarterlyNth: 1, monthlyNth: 1, monthly: 1, weekly: 2, daily: 3 })[ev.repeat || 'none'];
+const prio = o => ({ none: 0, after: 0, yearly: 1, quarterlyNth: 1, monthlyNth: 1, monthly: 1, weekly: 2, daily: 3 })[o.ev.repeat || 'none'];
 function monthHTML(days, occ) {
   const tk = ymd(today()); const m = cur.getMonth();
   let rows = '';
@@ -837,9 +926,9 @@ function monthHTML(days, occ) {
     let cells = '';
     for (let i = 0; i < 7; i++) {
       const d = days[w * 7 + i], ds = +d, de = +addDays(d, 1);
-      const list = occ.filter(o => +o.start < de && +o.end > ds).sort((a, b) => (b.ev.allDay - a.ev.allDay) || (prio(a.ev) - prio(b.ev)) || (a.start - b.start));
+      const list = occ.filter(o => +o.start < de && +o.end > ds).sort((a, b) => (!!a.doneEntry - !!b.doneEntry) || (b.ev.allDay - a.ev.allDay) || (prio(a) - prio(b)) || (a.start - b.start));
       const max = narrow() ? 5 : 3;
-      const chips = list.slice(0, max).map(o => `<div class="chip ${o.ev.allDay ? 'solid' : ''}" style="--c:${catColor(o.ev)}" data-eid="${o.ev.id}" data-occ="${o.date}">${o.ev.allDay ? '' : hm(o.start) + ' '}${esc(o.ev.title)}</div>`).join('');
+      const chips = list.slice(0, max).map(o => chipHTML(o, o.ev.allDay)).join('');
       const more = list.length > max ? `<div class="more" data-goto="${ymd(d)}" data-gotoview="day">+${list.length - max} weitere</div>` : '';
       cells += `<div class="mc ${d.getMonth() !== m ? 'out' : ''} ${ymd(d) === tk ? 'today' : ''}" data-mday="${ymd(d)}"><span class="dn" data-goto="${ymd(d)}" data-gotoview="day">${d.getDate() === 1 ? d.getDate() + '. ' + MON[d.getMonth()] : d.getDate()}</span>${chips}${more}</div>`;
     }
@@ -859,10 +948,17 @@ function myDayHTML() {
     const [d, n] = pct(k, sel);
     return `<div class="prow" data-openroutine="${k}"><span>${KIND_NAMES[k]}</span><div class="prog"><i style="width:${n ? d / n * 100 : 0}%"></i></div><span class="meta">${d}/${n}</span></div>`;
   }).join('');
+  // Haushalt: an diesem Tag fällig (heute auch Überfälliges) und an diesem Tag erledigt
+  const sk = ymd(sel), isToday = sk === ymd(today());
+  const due = chores().filter(c => choreDue(c) === sk || (isToday && choreDue(c) < sk)).sort((a, b) => choreDue(a) < choreDue(b) ? -1 : 1);
+  const did = chores().filter(c => c.done?.some(d => d.date === sk));
+  const house = due.length || did.length ? `<h3>Haushalt</h3>` +
+    due.map(c => `<div class="ck"><input type="checkbox" id="hh_${c.id}" data-done="${c.id}" data-on="${sk}"><label for="hh_${c.id}">${esc(c.title)}${choreDue(c) < sk ? ` <span class="over-t">${esc(dueText(c))}</span>` : ''}</label></div>`).join('') +
+    did.map(c => `<div class="ck done"><input type="checkbox" id="hh_${c.id}" checked ${c.done.at(-1).date === sk ? `data-undo="${c.id}"` : 'disabled'}><label for="hh_${c.id}">${esc(c.title)} <span class="meta">· wieder in ${c.every} T.</span></label></div>`).join('') : '';
   return `<div class="row" style="justify-content:space-between"><h2>Mein Tag</h2>${myDayOpen ? '<button class="btn ghost sm" data-act="myday">✕</button>' : ''}</div>
     <div class="meta">${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
     <h3>Top 3</h3><div class="top3">${[0, 1, 2].map(i => `<input type="text" data-f="top3" data-i="${i}" data-pk="${pk}" value="${esc(top[i])}" placeholder="${i + 1}.">`).join('')}</div>
-    ${list}
+    ${house}${list}
     <h3>Routinen-Fortschritt</h3>${prows}`;
 }
 
@@ -875,6 +971,7 @@ function attachGrid(body) {
   const snap = m => Math.round(m / SNAP) * SNAP;
   body.addEventListener('pointerdown', e => {
     if (e.button !== 0 || e.pointerType === 'touch') return;   // Touch: Tippen/Scrollen, siehe Klick-Handler
+    if (e.target.closest('[data-done],[data-undo]')) return;    // Abhaken, siehe Klick-Handler
     const col = e.target.closest('.col'); if (!col) return;
     const cols = [...body.querySelectorAll('.col')].map(c => ({ el: c, date: c.dataset.date, r: c.getBoundingClientRect() }));
     const evEl = e.target.closest('.ev');
@@ -929,7 +1026,8 @@ function attachGrid(body) {
     const rec = isRec(d.ev);
     const mode = rec ? await askSeries(d.ev, d.occ, d.type === 'resize' ? 'resize' : 'move') : 'all';
     if (!mode) { renderCal(); return; }
-    const [s, e] = mode === 'one' ? occTimes(d.ev, d.occ) : [parseDT(d.ev.start), parseDT(d.ev.end)];
+    // Haushalt: vom angezeigten Tag aus verschieben (überfällige stehen auf heute)
+    const [s, e] = mode === 'one' || d.ev.repeat === 'after' ? occTimes(d.ev, d.occ) : [parseDT(d.ev.start), parseDT(d.ev.end)];
     let ns = s, ne = e;
     if (d.type === 'resize') {
       ne = new Date(+e + (d.dm || 0) * 6e4);
@@ -962,7 +1060,7 @@ const dlg = document.getElementById('dlg');
 let dlgCtx = null;
 
 /* ---------- Serien: nur dieser Termin oder ganze Serie ---------- */
-const isRec = ev => !!ev && !!ev.repeat && ev.repeat !== 'none';
+const isRec = ev => !!ev && !!ev.repeat && ev.repeat !== 'none' && ev.repeat !== 'after';
 function occTimes(ev, occDate) {
   const s = parseDT(ev.start), e = parseDT(ev.end), d = parseD(occDate);
   const dur = Math.round((e - s) / 6e4);
@@ -1021,17 +1119,23 @@ function openDialog(ev, occDate, preset, mode) {
   const note = one ? `Einzelner Termin aus einer Serie (${whenOcc}). Änderungen gelten nur für diesen Termin.`
     : isRec(ev) ? `Ganze Serie · Änderungen gelten für alle Termine dieser Serie. Datum = Beginn der Serie.`
     : ev?.seriesId ? `Aus einer Serie gelöst (ursprünglich ${fmt(parseD(ev.seriesDate), { weekday: 'long', day: 'numeric', month: 'long' })}).` : '';
+  const chore = ev?.repeat === 'after';
+  const choreBox = chore ? `<div class="chorebox"><div><b>${esc(dueText(ev)[0].toUpperCase() + dueText(ev).slice(1))}</b> · ${esc(lastDoneText(ev))}${ev.done?.length ? ` · ${ev.done.length}× erledigt` : ''}</div>
+      <div class="row" style="gap:6px;margin-top:6px"><span class="meta">Erledigt am</span><input type="date" id="f_donedate" value="${ymd(today())}" max="${ymd(today())}">
+        <button type="button" class="btn pri sm" data-dlg="done">✓ Erledigt</button>
+        ${ev.done?.length ? '<button type="button" class="btn sm" data-dlg="undo">Letztes Erledigt rückgängig</button>' : ''}</div></div>` : '';
   dlg.innerHTML = `<form method="dialog" id="evform">
     <div class="dlg-h"><span class="dot" id="f_dot" style="background:${CATS[cat].c};width:14px;height:14px"></span>
       <input type="text" id="f_title" placeholder="Titel hinzufügen" value="${esc(ev?.title || '')}" autocomplete="off"></div>
     <div class="dlg-b">
-      ${note ? `<div class="meta">${esc(note)}</div>` : ''}
+      ${note ? `<div class="meta">${esc(note)}</div>` : ''}${choreBox}
       <div class="frow"><span>Kategorie</span><select id="f_cat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${k === cat ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
-      <div class="frow"><span>Beginn</span><div class="dt"><input type="date" id="f_sd" value="${ymd(s)}"><input type="time" id="f_st" step="900" value="${hm(s)}"></div></div>
+      <div class="frow"><span id="l_start">Beginn</span><div class="dt"><input type="date" id="f_sd" value="${ymd(s)}"><input type="time" id="f_st" step="900" value="${hm(s)}"></div></div>
       <div class="frow"><span>Ende</span><div class="dt"><input type="date" id="f_ed" value="${ymd(e)}"><input type="time" id="f_et" step="900" value="${hm(e)}"></div></div>
       <div class="frow"><span></span><label class="row" style="gap:6px"><input type="checkbox" id="f_allday" ${allDay ? 'checked' : ''}> Ganztägig</label></div>
       <div class="frow" ${one ? 'style="display:none"' : ''}><span>Wiederholen</span><select id="f_rep"></select></div>
       <div class="frow" id="r_days"><span>An Tagen</span><div class="days">${[1, 2, 3, 4, 5, 6, 0].map(x => `<label><input type="checkbox" value="${x}" ${days.includes(x) ? 'checked' : ''}>${WD[x]}</label>`).join('')}</div></div>
+      <div class="frow" id="r_every"><span>Alle</span><div class="row" style="gap:6px"><input type="number" id="f_every" min="1" max="730" value="${ev?.every || 7}" style="width:80px"> Tage nach dem Erledigen wieder fällig</div></div>
       <div class="frow" id="r_until"><span>Endet am</span><input type="date" id="f_until" value="${ev?.until || ''}"></div>
       <div class="frow"><span>Checkliste</span><select id="f_routine"><option value="">Keine</option>${Object.entries(ROUTINE_NAMES).map(([k, l]) => `<option value="${k}" ${ev?.routine === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div id="f_ck"></div>
@@ -1049,10 +1153,12 @@ function openDialog(ev, occDate, preset, mode) {
   const syncRep = keep => {
     const v = keep ?? $('f_rep').value;
     const ds = [...dlg.querySelectorAll('.days input:checked')].map(i => +i.value);
-    $('f_rep').innerHTML = ['none', 'daily', 'weekly', 'monthly', 'monthlyNth', 'quarterlyNth', 'yearly']
+    $('f_rep').innerHTML = ['none', 'daily', 'weekly', 'monthly', 'monthlyNth', 'quarterlyNth', 'yearly', 'after']
       .map(r => `<option value="${r}" ${r === v ? 'selected' : ''}>${esc(repeatLabel(r, $('f_sd').value || ymd(s), r === 'weekly' ? ds : null))}</option>`).join('');
     $('r_days').style.display = v === 'weekly' ? '' : 'none';
-    $('r_until').style.display = v === 'none' ? 'none' : '';
+    $('r_every').style.display = v === 'after' ? '' : 'none';
+    $('r_until').style.display = v === 'none' || v === 'after' ? 'none' : '';
+    $('l_start').textContent = v === 'after' ? 'Fällig am' : 'Beginn';
   };
   const syncAll = () => { $('f_st').style.visibility = $('f_et').style.visibility = $('f_allday').checked ? 'hidden' : ''; };
   const syncCk = () => {
@@ -1083,9 +1189,11 @@ function openDialog(ev, occDate, preset, mode) {
   $('f_cat').addEventListener('change', () => $('f_dot').style.background = CATS[$('f_cat').value].c);
   $('f_ck').addEventListener('change', e => { if (e.target.dataset.check) { toggleCheck(e.target); syncCk(); } });
   $('evform').addEventListener('submit', e => { e.preventDefault(); saveDialog(); });
-  dlg.querySelector('.dlg-f').addEventListener('click', e => {
-    const a = e.target.dataset.dlg; if (!a || a === 'save') return;
+  $('evform').addEventListener('click', e => {
+    const a = e.target.closest('[data-dlg]')?.dataset.dlg; if (!a || a === 'save') return;
     if (a === 'cancel') return closeDialog();
+    if (a === 'done') { const d = $('f_donedate').value || ymd(today()); const x = saveDialog(); if (x) { markDone(x, d); save(); render(); } return; }
+    if (a === 'undo') { undoDone(dlgCtx.ev); save(); closeDialog(); return; }
     if (a === 'delone') { dlgCtx.ev.ex = [...new Set([...(dlgCtx.ev.ex || []), dlgCtx.occDate])]; }
     if (a === 'delall') { if (!confirm('Termin' + (isRec(dlgCtx.ev) ? 'serie' : '') + ' „' + dlgCtx.ev.title + '" löschen?')) return; state.events = state.events.filter(x => x !== dlgCtx.ev); }
     save(); closeDialog();
@@ -1118,16 +1226,19 @@ function saveDialog() {
     title: $('f_title').value.trim() || '(Ohne Titel)', cat: $('f_cat').value, allDay,
     start: toDT(s), end: toDT(e), repeat: rep,
     days: rep === 'weekly' ? [...dlg.querySelectorAll('.days input:checked')].map(i => +i.value) : undefined,
-    until: rep !== 'none' && $('f_until').value ? $('f_until').value : undefined,
+    until: rep !== 'none' && rep !== 'after' && $('f_until').value ? $('f_until').value : undefined,
+    every: rep === 'after' ? Math.max(1, Math.round(+$('f_every').value) || 7) : undefined,
+    done: rep === 'after' ? ev.done || [] : undefined,
     routine: routine || undefined, groups: routine && ev.routine === routine ? ev.groups : undefined,
     notes: $('f_notes').value
   });
   if (rep === 'weekly' && !ev.days.length) ev.days = [s.getDay()];
   if (!dlgCtx.ev) state.events.push(ev);
   save(); closeDialog();
+  return ev;
 }
 function closeDialog() { dlg.close(); }
-dlg.addEventListener('close', () => { dlgCtx = null; if (tab === 'cal') renderCal(); });
+dlg.addEventListener('close', () => { dlgCtx = null; if (tab === 'cal' || tab === 'routines') render(); });
 
 /* =========================================================
    Routinen-Seite (Checklisten pro Periode)
@@ -1144,7 +1255,34 @@ function fieldHTML(f, vals, pk) {
   if (f.type === 'text') return `<label class="field"><span>${esc(f.label)}</span><input type="text" data-f="${f.k}" data-pk="${pk}" value="${esc(v)}"></label>`;
   return `<label class="field"><span>${esc(f.label)}</span><textarea data-f="${f.k}" data-pk="${pk}">${esc(v)}</textarea></label>`;
 }
+const routineSeg = () => `<div class="row" style="margin-bottom:14px"><div class="seg">${Object.entries(KIND_NAMES).map(([k, l]) => `<button data-rkind="${k}" class="${k === rkind ? 'on' : ''}">${l}</button>`).join('')}<button data-rkind="chores" class="${rkind === 'chores' ? 'on' : ''}">Haushalt</button></div></div>`;
+function choresView() {
+  const list = chores().sort((a, b) => choreDue(a) < choreDue(b) ? -1 : choreDue(a) > choreDue(b) ? 1 : a.title.localeCompare(b.title));
+  const tk = ymd(today());
+  const rows = list.map(c => {
+    const due = choreDue(c), cls = due < tk ? 'over-t' : due === tk ? 'today-t' : 'meta';
+    return `<div class="item chore"><input type="checkbox" data-done="${c.id}" title="Heute erledigt">
+      <div class="ch-main" data-openchore="${c.id}"><div class="ch-t">${esc(c.title)}</div>
+        <div class="meta"><span class="${cls}">${esc(dueText(c))}</span> · alle ${c.every} Tage · ${esc(lastDoneText(c))}</div></div>
+      ${c.done?.length && c.done.at(-1).date === tk ? `<button class="btn sm" data-undo="${c.id}" title="Heutiges Erledigt zurücknehmen">↶</button>` : ''}</div>`;
+  }).join('');
+  const have = new Set(list.map(c => c.title.toLowerCase()));
+  const ideas = CHORE_IDEAS.map(([t, n], i) => have.has(t.toLowerCase()) ? '' : `<button class="btn sm idea" data-idea="${i}">＋ ${esc(t)} <span class="meta">${n} T.</span></button>`).join('');
+  return `${routineSeg()}
+    <div class="card">
+      <h2 style="margin:0 0 4px">Haushalt</h2>
+      <div class="meta" style="margin-bottom:10px">Jede Aufgabe ist <b>X Tage nach dem Erledigen</b> wieder fällig. Hake sie hier, in „Mein Tag" oder direkt im Kalender (Kreis am Termin) ab. Was liegen bleibt, rutscht als überfällig auf heute.</div>
+      ${rows || '<div class="meta" style="padding:8px 0">Noch keine Haushaltsaufgaben. Lege unten eine an oder übernimm Vorschläge.</div>'}
+      <div class="addrow chorerow">
+        <input type="text" id="chTitle" placeholder="Neue Aufgabe, z. B. Bad putzen">
+        <label class="row" style="gap:4px">alle <input type="number" id="chEvery" min="1" max="730" value="7" style="width:64px"> Tage</label>
+        <label class="row" style="gap:4px">ab <input type="date" id="chDue" value="${tk}"></label>
+        <button class="btn pri" data-act="addchore">Hinzufügen</button></div>
+    </div>
+    ${ideas ? `<div class="card"><h3 style="margin-top:0">Vorschläge</h3><div class="meta" style="margin-bottom:8px">Ein Klick legt die Aufgabe an. Neue Aufgaben werden auf ruhige Tage verteilt, damit nicht alles am selben Tag fällig ist.</div><div class="ideas">${ideas}</div></div>` : ''}`;
+}
 function routinesView() {
+  if (rkind === 'chores') return choresView();
   const kind = rkind;
   const pk = kind + ':' + P[kind].key(rcur[kind]);
   const c = state.checks[pk] || {};
@@ -1174,7 +1312,7 @@ function routinesView() {
       <button class="btn pri" data-act="add">Hinzufügen</button></div>`;
   const vals = state.fields[pk] || {};
   return `
-    <div class="row" style="margin-bottom:14px"><div class="seg">${Object.entries(KIND_NAMES).map(([k, l]) => `<button data-rkind="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${routineSeg()}
     <div class="pnav">
       <button class="btn" data-act="rprev">‹</button>
       <div class="lbl">${esc(P[kind].label(rcur[kind]))}</div>
@@ -1407,7 +1545,10 @@ app.addEventListener('input', e => {
   } else if (t.dataset.s) { state.strat[t.dataset.s] = t.value; save(); }
   else if (t.dataset.edit && t.dataset.prop === 'text') { state.tpl[rkind].find(i => i.id === t.dataset.edit).text = t.value; save(); }
 });
-app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'addText') addItem(); });
+app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'addText') addItem();
+  if (e.key === 'Enter' && /^ch(Title|Every|Due)$/.test(e.target.id)) app.querySelector('[data-act=addchore]')?.click();
+});
 
 function addItem() {
   const text = document.getElementById('addText').value.trim(); if (!text) return;
@@ -1431,6 +1572,23 @@ app.addEventListener('pointerup', e => {
 app.addEventListener('click', e => {
   const t = e.target;
   if (Date.now() - swipedAt < 400) return;
+  // Haushalt: abhaken / rückgängig / Vorschlag übernehmen
+  const dn = t.closest('[data-done],[data-undo]');
+  if (dn) {
+    const ev = state.events.find(x => x.id === (dn.dataset.done || dn.dataset.undo)); if (!ev) return;
+    if (dn.dataset.done) markDone(ev, dn.dataset.on && dn.dataset.on < ymd(today()) ? dn.dataset.on : ymd(today()));
+    else undoDone(ev);
+    save(); render(); return;
+  }
+  const idea = t.closest('[data-idea]');
+  if (idea) { const [title, every] = CHORE_IDEAS[+idea.dataset.idea]; addChore(title, every); save(); render(); return; }
+  if (t.closest('[data-act=addchore]')) {
+    const title = document.getElementById('chTitle').value.trim(); if (!title) return document.getElementById('chTitle').focus();
+    addChore(title, Math.max(1, Math.round(+document.getElementById('chEvery').value) || 7), parseD(document.getElementById('chDue').value || ymd(today())));
+    save(); render(); document.getElementById('chTitle')?.focus(); return;
+  }
+  const oc = t.closest('[data-openchore]');
+  if (oc) { openDialog(state.events.find(x => x.id === oc.dataset.openchore)); return; }
   // Touch: Tippen statt Ziehen im Zeitraster
   if (lastPointer === 'touch' && t.closest('.tg-body')) {
     const evEl = t.closest('.ev');

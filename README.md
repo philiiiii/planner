@@ -12,6 +12,7 @@ Ein Routinen-System nach dem Video [„8 steps to unf\*\*\* your life"](https://
 - **Termin anlegen:** im Raster mit der Maus aufziehen, auf „Neuer Termin" klicken oder `N` drücken. Ein Klick auf die Ganztägig-Zeile legt einen ganztägigen Termin an.
 - **Verschieben und Verlängern:** Termine ziehen, an der Unterkante verlängern.
 - **Serien:** täglich, wöchentlich an bestimmten Tagen, monatlich (Datum oder z. B. „1. Samstag"), vierteljährlich, jährlich, optional mit Enddatum. Beim Öffnen, Verschieben oder Verlängern eines Serientermins fragt der Planer: *Nur diesen Termin* oder *Die ganze Serie*. So verschiebst du z. B. die Abendroutine nur heute auf 22:00 oder dauerhaft.
+- **Haushalt (wieder fällig X Tage nach Erledigung):** unter *Routinen → Haushalt* Aufgaben anlegen oder Vorschläge übernehmen (Staubsaugen, Bad, Bettwäsche …). Jede Aufgabe steht an ihrem Fälligkeitstag im Kalender. Wenn du sie abhakst (Kreis am Termin, „Mein Tag" oder die Haushalt-Liste), erscheint sie X Tage später wieder. Was liegen bleibt, rutscht rot markiert auf heute. Im Termin-Dialog gibt es dafür die Wiederholung „X Tage nach Erledigung". Dort kannst du auch ein früheres Erledigt-Datum angeben oder das letzte Abhaken zurücknehmen.
 - **Checklisten am Termin:** Routine-Termine sind mit einer Checkliste verknüpft. Du hakst sie direkt im Termin ab, der Fortschritt steht am Termin (z. B. 3/5).
 - **Tastatur:** `N` neuer Termin, `T` heute, ←/→ blättern.
 
