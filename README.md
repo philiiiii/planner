@@ -16,6 +16,15 @@ Ein Routinen-System nach dem Video [„8 steps to unf\*\*\* your life"](https://
 - **Checklisten am Termin:** Routine-Termine sind mit einer Checkliste verknüpft. Du hakst sie direkt im Termin ab, der Fortschritt steht am Termin (z. B. 3/5).
 - **Tastatur:** `N` neuer Termin, `T` heute, ←/→ blättern.
 
+## Finanzen (Schritt 5)
+
+Der Bereich *Finanzen* bleibt wie alles andere lokal in deiner Datendatei.
+
+- **Erfassen:** *＋ Ausgabe* / *＋ Einnahme* (auch in „Mein Tag"): Betrag, wofür, Kategorie, Datum. Eine bekannte Beschreibung schlägt die zuletzt benutzte Kategorie vor.
+- **Hinterfragen:** Nach jeder Ausgabe fragt der Planer: *War sie nötig?* (ja / teilweise / nein, eher Impuls), *Gab es eine Alternative?* (günstiger, gebraucht/leihen, ganz verzichten, mit geschätzter Ersparnis) und optional den *Auslöser* (Langeweile, Stress, Angebot …). Dazu gibt es einen passenden Denkanstoß je Kategorie. *Später hinterfragen* geht auch; Offenes sammelt sich unter „Hinterfragt".
+- **Monatsübersicht:** Einnahmen, Ausgaben, Gespart (Sparquote), Übrig; nicht nötige Ausgaben, Sparpotenzial (aufs Jahr gerechnet) und häufigster Auslöser; Ausgaben je Kategorie mit optionalem Budget (Warnung ab 85 %, Hinweis bei Überschreitung); Verlauf der letzten 6 Monate; alle Buchungen mit Filtern.
+- **Fixkosten & Daueraufträge** (Miete, Gehalt, Abos …) werden jeden Monat automatisch gebucht. Statt jede Buchung einzeln zu hinterfragen, fragt der Planer alle 6 Monate: *Brauchst du das noch?* Gekündigtes lässt sich pausieren.
+
 ## Die 8 Schritte
 
 | # | Schritt | Kernidee |

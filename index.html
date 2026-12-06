@@ -15,11 +15,11 @@
 :root{
   --bg:#faf9f8;--panel:#fff;--ink:#242424;--muted:#616161;--line:#e1dfdd;--line2:#f0efee;
   --accent:#0f6cbd;--accent-soft:#ebf3fc;--sel:#cfe4fa;--now:#d13438;--warn:#c4314b;
-  --hourH:48px;
+  --hourH:48px;--good:#107c10;--caution:#bc4b09;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#1b1a19;--panel:#252423;--ink:#f3f2f1;--muted:#a19f9d;--line:#3b3a39;--line2:#2f2e2d;
-  --accent:#479ef5;--accent-soft:#1f2f42;--sel:#1f3a57;--now:#ff6b6b;--warn:#ff8b9a}}
+  --accent:#479ef5;--accent-soft:#1f2f42;--sel:#1f3a57;--now:#ff6b6b;--warn:#ff8b9a;--good:#6ccb5f;--caution:#f7894a}}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -168,7 +168,7 @@ dialog::backdrop{background:#0004}
 .dlg-h{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .dlg-h input{font-size:17px;font-weight:600;border:0;padding:4px 0;background:none}
 .dlg-h input:focus{outline:0;border-bottom:2px solid var(--accent)}
-.dlg-b{padding:14px 16px;display:grid;gap:10px;max-height:70vh;overflow-y:auto}
+.dlg-b{padding:14px 16px;display:grid;gap:10px;max-height:70vh;overflow-y:auto;align-content:start}
 .dlg-f{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
 .dlg-f .sp{flex:1}
 .frow{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center}
@@ -220,6 +220,69 @@ td:first-child{font-weight:600;width:150px;padding-top:12px}
 .rate button{width:36px;height:32px;border:1px solid var(--line);background:var(--panel);border-radius:4px;cursor:pointer}
 .rate button:hover{border-color:var(--accent)}
 .rate button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+/* Finanzen */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.tiles.sm{grid-template-columns:repeat(3,1fr);margin:12px 0 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.tiles.sm .tile{background:var(--bg);border-color:var(--line2)}
+.tile .tl{font-size:12px;color:var(--muted)}
+.tile .tv{font-size:22px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tv.tvs{font-size:17px;line-height:1.7}
+.tile .tv.neg{color:var(--warn)}
+.tile .td{font-size:12px;color:var(--muted)}
+.tile .td.bad{color:var(--warn)}.tile .td.good{color:var(--good)}
+.meter{height:8px;border-radius:4px;background:var(--accent-soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.meter.share{background:var(--line2)}
+.meter.near{background:color-mix(in srgb,var(--caution) 18%,var(--panel))}.meter.near i{background:var(--caution)}
+.meter.over{background:color-mix(in srgb,var(--warn) 18%,var(--panel))}.meter.over i{background:var(--warn)}
+.fbar{padding:7px 4px;border-radius:4px;cursor:pointer}
+.fbar:hover{background:var(--line2)}
+.fl{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:13px}
+.stt{font-size:12px;margin-top:3px}
+.stt.crit{color:var(--warn);font-weight:600}.stt.warn{color:var(--caution)}
+.brow{display:grid;grid-template-columns:1fr 120px 80px;gap:8px;align-items:center;padding:3px 0}
+.cols6{display:grid;grid-template-columns:repeat(6,1fr);height:130px;align-items:end;border-bottom:1px solid var(--line)}
+.cols6.lbls{height:auto;border:0;text-align:center;font-size:12px;color:var(--muted);padding-top:4px}
+.c6{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:none;border:0;padding:0;cursor:pointer}
+.c6:hover .cb{filter:brightness(1.1)}
+.c6 .cb{width:24px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--accent) 35%,var(--panel));min-height:1px}
+.c6.cur .cb{background:var(--accent)}
+.c6 .cv{font-size:12px;color:var(--ink);margin-bottom:3px;white-space:nowrap}
+.txd{font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.tx{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line2);cursor:pointer;border-radius:4px}
+.tx:hover{background:var(--line2)}
+.txi{width:28px;height:28px;flex:none;display:grid;place-items:center;background:var(--line2);border-radius:50%;font-size:15px}
+.txm{flex:1;min-width:0}
+.txn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txa{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.txa.in{color:var(--good)}
+.tb{display:inline-block;font-size:11px;border-radius:9px;padding:0 6px;margin-left:4px;background:var(--line2);color:var(--muted);white-space:nowrap}
+.tb.yes{color:var(--good)}.tb.part{color:var(--caution)}.tb.no{color:var(--warn);font-weight:600}
+.tb.ask{background:var(--accent-soft);color:var(--accent);font-weight:600;cursor:pointer}
+.item.fix{align-items:center}.item.fix.paused{opacity:.55}
+.fixsum{padding:8px 0 0;font-size:13px}
+.addrow.recrow{grid-template-columns:2fr 1fr 1.5fr auto auto;align-items:center}
+.amt{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.amt:focus-within{border-color:var(--accent)}
+.amt input{font-size:30px;font-weight:600;border:0;padding:2px 0;background:none;text-align:right}
+.amt input:focus{outline:0}
+.amt span{font-size:26px;color:var(--muted)}
+.fcats{display:flex;flex-wrap:wrap;gap:5px}
+.fcats label{cursor:pointer}
+.fcats input{display:none}
+.fcats span{display:inline-block;border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:13px}
+.fcats label:hover span{border-color:var(--accent)}
+.fcats input:checked+span{background:var(--accent);border-color:var(--accent);color:#fff}
+.q{font-weight:600;margin-bottom:6px}
+.choice{display:flex;flex-wrap:wrap;gap:6px}
+.choice button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px;cursor:pointer}
+.choice.sm button{padding:4px 10px;border-radius:14px;font-size:13px}
+.choice button:hover{border-color:var(--accent)}
+.choice button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.altmore{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
+.altmore[hidden]{display:none}
+.finday{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
 .warnbar{background:color-mix(in srgb,var(--warn) 12%,var(--panel));color:var(--warn);padding:6px 14px;font-size:13px;flex:none}
 @media (max-width:1100px){.myday{display:none}.myday.force{display:block;position:fixed;right:0;top:46px;bottom:0;z-index:20;box-shadow:-8px 0 24px #0003}}
 .apptabs .ic{display:none}
@@ -236,6 +299,14 @@ td:first-child{font-weight:600;width:150px;padding-top:12px}
   .side{display:none}.addrow,.grid2{grid-template-columns:1fr}
   .addrow.chorerow{grid-template-columns:1fr 1fr}.chorerow #chTitle,.chorerow .btn{grid-column:1/-1}
   .seg{max-width:100%;overflow-x:auto}
+  .tiles{grid-template-columns:1fr 1fr;gap:8px}.tiles.sm{grid-template-columns:1fr;gap:6px}
+  .tiles.sm .tile{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;padding:8px 12px}
+  .tiles.sm .tile .tv{font-size:17px;grid-row:1/3;grid-column:2;line-height:1.3}
+  .tile .tv{font-size:19px}
+  .addrow.recrow{grid-template-columns:1fr 1fr}.recrow #rTitle,.recrow .btn{grid-column:1/-1}
+  .altmore{grid-template-columns:1fr}
+  .item.fix{flex-wrap:wrap}.item.fix>.row{width:100%;justify-content:flex-end}
+  .brow{grid-template-columns:1fr 100px}.brow .meta{display:none}
   table,tbody,tr,td,th{display:block}thead{display:none}td:first-child{width:auto}
   .topbar{padding:0 12px;padding-top:env(safe-area-inset-top);height:calc(46px + env(safe-area-inset-top))}
   .filebtn{max-width:52vw}
@@ -508,6 +579,7 @@ function normalize(s) {
   if (!s.events) s.events = seedEvents();
   if (!s.hidden) s.hidden = [];
   if (!s.ui) s.ui = { view: 'week' };
+  s.fin = s.fin || {}; s.fin.tx = s.fin.tx || []; s.fin.rec = s.fin.rec || []; s.fin.budget = s.fin.budget || {};
   return s;
 }
 let state = null;
@@ -765,7 +837,7 @@ function pct(kind, date) {
 /* =========================================================
    App-Navigation
    ========================================================= */
-const TABS = [['cal', 'Kalender', '📅'], ['routines', 'Routinen', '✅'], ['strat', 'Strategie', '🎯'], ['steps', 'Die 8 Schritte', '📖', '8 Schritte'], ['settings', 'Einrichten', '⚙️']];
+const TABS = [['cal', 'Kalender', '📅'], ['routines', 'Routinen', '✅'], ['fin', 'Finanzen', '💶'],['strat', 'Strategie', '🎯'], ['steps', 'Die 8 Schritte', '📖', '8 Schritte'], ['settings', 'Einrichten', '⚙️']];
 let tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'cal';
 const MQ = matchMedia('(max-width:760px)');
 const narrow = () => MQ.matches;
@@ -792,11 +864,11 @@ function renderNav() {
     `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"><span class="ic">${ic}</span><span class="tl" data-short="${sh || l}">${l}</span></button>`).join('');
 }
 function render() {
-  if (rollOverChores()) save(true);
+  if (rollOverChores() | bookRecurring()) save(true);   // | statt ||: beide sollen laufen
   renderNav();
   renderFileUI();
   if (tab === 'cal') return renderCal();
-  const inner = tab === 'routines' ? routinesView() : tab === 'strat' ? stratView() : tab === 'steps' ? stepsView() : settingsView();
+  const inner = tab === 'routines' ? routinesView() : tab === 'fin' ? finView() : tab === 'strat' ? stratView() : tab === 'steps' ? stepsView() : settingsView();
   app.innerHTML = `<div class="page"><div class="wrap">${inner}</div></div>`;
 }
 
@@ -973,7 +1045,7 @@ function myDayHTML() {
   return `<div class="row" style="justify-content:space-between"><h2>Mein Tag</h2>${myDayOpen ? '<button class="btn ghost sm" data-act="myday">✕</button>' : ''}</div>
     <div class="meta">${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
     <h3>Top 3</h3><div class="top3">${[0, 1, 2].map(i => `<input type="text" data-f="top3" data-i="${i}" data-pk="${pk}" value="${esc(top[i])}" placeholder="${i + 1}.">`).join('')}</div>
-    ${house}${list}
+    ${house}${finDayHTML(sk)}${list}
     <h3>Routinen-Fortschritt</h3>${prows}`;
 }
 
@@ -1256,7 +1328,7 @@ function saveDialog() {
   return ev;
 }
 function closeDialog() { dlg.close(); }
-dlg.addEventListener('close', () => { dlgCtx = null; if (tab === 'cal' || tab === 'routines') render(); });
+dlg.addEventListener('close', () => { dlgCtx = null; txCtx = null; if (tab === 'cal' || tab === 'routines' || tab === 'fin') render(); });
 
 /* =========================================================
    Routinen-Seite (Checklisten pro Periode)
@@ -1346,6 +1418,336 @@ function routinesView() {
     </div>
     <div class="card">${FIELDS[kind].map(f => fieldHTML(f, vals, pk)).join('')}</div>`;
 }
+
+/* =========================================================
+   Finanzen (Schritt 5): Buchungen, Kategorien, Budgets, Fixkosten
+   und bei jeder Ausgabe: War das nötig? Gab es eine Alternative?
+   ========================================================= */
+const FIN_OUT = {
+  wohnen: ['Wohnen & Nebenkosten', '🏠', 'Gibt es einen günstigeren Tarif (Strom, Internet, Handy)? Ein Anbieterwechsel spart oft dauerhaft.'],
+  lebensmittel: ['Lebensmittel', '🛒', 'War es auf der Einkaufsliste – oder kam es spontan in den Wagen? Eigenmarke statt Marke?'],
+  essen: ['Essen gehen & Lieferdienst', '🍕', 'Hättest du selbst kochen oder etwas mitnehmen können? War es ein bewusster Genuss oder Bequemlichkeit?'],
+  mobil: ['Mobilität', '🚆', 'Wären Fuß, Rad, ÖPNV oder eine Fahrgemeinschaft möglich gewesen?'],
+  abos: ['Abos & Verträge', '📺', 'Nutzt du es mindestens einmal pro Woche? Gibt es eine kostenlose oder günstigere Alternative?'],
+  shopping: ['Shopping & Kleidung', '🛍️', 'Hättest du es in 48 Stunden noch gewollt? Hast du schon etwas Ähnliches?'],
+  freizeit: ['Freizeit & Ausgehen', '🎟️', 'Hat es dir echte Freude gebracht – oder war es Gewohnheit, Langeweile, Gruppendruck?'],
+  gesundheit: ['Gesundheit & Pflege', '💊', 'Gibt es das gleiche Produkt günstiger (Drogerie-Eigenmarke, Generikum)?'],
+  haushalt: ['Haushalt & Einrichtung', '🧽', 'Brauchst du es wirklich, oder hättest du leihen, gebraucht kaufen oder reparieren können?'],
+  geschenke: ['Geschenke & Spenden', '🎁', 'Passt der Betrag zu deinem Plan? Wäre etwas Selbstgemachtes oder gemeinsame Zeit genauso wertvoll?'],
+  bildung: ['Bildung & Bücher', '📚', 'Wirst du es wirklich nutzen? Gibt es das in der Bibliothek oder gebraucht?'],
+  versich: ['Versicherungen & Gebühren', '📄', 'Ist der Vertrag noch nötig und im Preis vergleichbar? Lassen sich Gebühren vermeiden?'],
+  sparen: ['Sparen & Investieren', '🐷', ''],
+  sonst: ['Sonstiges', '•', 'Was wäre passiert, wenn du es nicht gekauft hättest?']
+};
+const FIN_IN = { gehalt: ['Gehalt', '💼'], neben: ['Nebeneinkommen', '🧾'], erstattung: ['Erstattung & Rückzahlung', '↩️'], sonst_in: ['Sonstige Einnahme', '•'] };
+const finCat = k => FIN_OUT[k] || FIN_IN[k] || ['Sonstiges', '•', ''];
+const NEED = { yes: ['Ja, nötig', '✓ nötig'], part: ['Teilweise', '≈ teils nötig'], no: ['Nein, eher Impuls', '✗ nicht nötig'] };
+const ALT = { none: 'Nein', cheaper: 'Günstiger kaufen', used: 'Gebraucht, leihen, teilen', skip: 'Ganz verzichten' };
+const TRIG = { geplant: 'Geplant', hunger: 'Hunger', langeweile: 'Langeweile', stress: 'Stress / Frust', belohnung: 'Belohnung', angebot: 'Angebot / Werbung', sozial: 'Mit anderen' };
+const eur = n => (+n || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const eur0 = n => (+n || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const parseAmt = s => { const v = parseFloat(String(s ?? '').replace(/[\s€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(v) ? 0 : Math.round(v * 100) / 100; };
+const amtStr = n => n ? (Number.isInteger(+n) ? String(n) : (+n).toFixed(2).replace('.', ',')) : '';
+const mKey = d => ymd(d).slice(0, 7);
+const isSaving = t => t.cat === 'sparen';
+const reflectable = t => t.type === 'out' && !t.recId && !isSaving(t);
+const openReflect = () => state.fin.tx.filter(t => reflectable(t) && !t.need).sort((a, b) => a.date < b.date ? 1 : -1);
+function finSums(list) {
+  const s = { inc: 0, out: 0, sav: 0 };
+  for (const t of list) { if (t.type === 'in') s.inc += t.amount; else if (isSaving(t)) s.sav += t.amount; else s.out += t.amount; }
+  s.left = s.inc - s.out - s.sav; return s;
+}
+const txOfMonth = mk => state.fin.tx.filter(t => t.date.startsWith(mk));
+let fmon = new Date(today().getFullYear(), today().getMonth(), 1);
+let finFilter = 'all', finBudgetEdit = false;
+
+/* Fixkosten & Daueraufträge: monatlich automatisch buchen */
+const monthDay = (y, m, day) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
+function bookRecurring() {
+  if (!state.fin) return false;
+  const tk = ymd(today()); let changed = false;
+  for (const r of state.fin.rec) {
+    if (r.paused) continue;
+    let guard = 0;
+    while (r.next && r.next <= tk && guard++ < 36) {
+      state.fin.tx.push({ id: uid(), date: r.next, type: r.type, amount: r.amount, cat: r.cat, note: r.title, recId: r.id });
+      const n = parseD(r.next); r.next = ymd(monthDay(n.getFullYear(), n.getMonth() + 1, r.day));
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function finView() {
+  const mk = mKey(fmon), list = txOfMonth(mk), S = finSums(list);
+  const prev = finSums(txOfMonth(mKey(new Date(fmon.getFullYear(), fmon.getMonth() - 1, 1))));
+  const isNow = mk === mKey(today());
+  const label = MONL[fmon.getMonth()] + ' ' + fmon.getFullYear();
+  // Kennzahlen
+  let delta = '';
+  if (prev.out > 0) {
+    const p = Math.round((S.out - prev.out) / prev.out * 100);
+    delta = `<div class="td ${p > 0 ? 'bad' : 'good'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)} % ggü. ${MON[(fmon.getMonth() + 11) % 12]}</div>`;
+  }
+  const tiles = `<div class="tiles">
+    <div class="tile"><div class="tl">Einnahmen</div><div class="tv">${eur0(S.inc)}</div></div>
+    <div class="tile"><div class="tl">Ausgaben</div><div class="tv">${eur0(S.out)}</div>${delta}</div>
+    <div class="tile"><div class="tl">Gespart & investiert</div><div class="tv">${eur0(S.sav)}</div>${S.inc ? `<div class="td">${Math.round(S.sav / S.inc * 100)} % Sparquote</div>` : ''}</div>
+    <div class="tile"><div class="tl">Übrig</div><div class="tv ${S.left < 0 ? 'neg' : ''}">${eur0(S.left)}</div></div></div>`;
+  // Hinterfragt
+  const outs = list.filter(reflectable), refl = outs.filter(t => t.need);
+  const notNeeded = refl.filter(t => t.need === 'no').reduce((a, t) => a + t.amount, 0);
+  const savePot = refl.reduce((a, t) => a + (t.alt && t.alt !== 'none' ? +t.save || 0 : 0), 0);
+  const trig = {}; refl.forEach(t => { if (t.trigger && t.trigger !== 'geplant') trig[t.trigger] = (trig[t.trigger] || 0) + 1; });
+  const topTrig = Object.entries(trig).sort((a, b) => b[1] - a[1])[0];
+  const open = openReflect();
+  const reflCard = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Hinterfragt</h2>
+      ${open.length ? `<button class="btn pri sm" data-fa="reflectnext">${open.length} offen · jetzt hinterfragen</button>` : ''}</div>
+    ${outs.length ? `<div class="meta" style="margin:6px 0 4px">${refl.length} von ${outs.length} Ausgaben in diesem Monat hinterfragt (Fixkosten und Sparen ausgenommen)</div>
+      <div class="meter"><i style="width:${refl.length / outs.length * 100}%"></i></div>
+      <div class="tiles sm">
+        <div class="tile"><div class="tl">Nicht nötig</div><div class="tv">${eur0(notNeeded)}</div><div class="td">${S.out ? Math.round(notNeeded / S.out * 100) : 0} % der Ausgaben</div></div>
+        <div class="tile"><div class="tl">Sparpotenzial durch Alternativen</div><div class="tv">${eur0(savePot)}</div><div class="td">${savePot ? 'aufs Jahr ≈ ' + eur0(savePot * 12) : 'noch keine Angabe'}</div></div>
+        <div class="tile"><div class="tl">Häufigster Auslöser</div><div class="tv tvs">${topTrig ? esc(TRIG[topTrig[0]]) : '–'}</div><div class="td">${topTrig ? topTrig[1] + '× ungeplant' : 'noch keine Angabe'}</div></div>
+      </div>` : '<div class="meta" style="margin-top:6px">Noch keine Ausgaben in diesem Monat. Jede Ausgabe, die du erfasst, wird danach kurz hinterfragt: War sie nötig? Gab es eine Alternative?</div>'}</div>`;
+  // Nach Kategorie
+  const byCat = {}, nn = {};
+  list.filter(t => t.type === 'out').forEach(t => { byCat[t.cat] = (byCat[t.cat] || 0) + t.amount; if (t.need === 'no') nn[t.cat] = (nn[t.cat] || 0) + t.amount; });
+  const B = state.fin.budget;
+  let catRows;
+  if (finBudgetEdit) {
+    catRows = Object.entries(FIN_OUT).filter(([k]) => k !== 'sparen').map(([k, [n, ic]]) => `<div class="brow"><span>${ic} ${esc(n)}</span><input type="text" inputmode="decimal" data-budget="${k}" value="${amtStr(B[k])}" placeholder="kein Budget"><span class="meta">€ / Monat</span></div>`).join('');
+  } else {
+    const keys = Object.keys(FIN_OUT).filter(k => k !== 'sparen' && (byCat[k] || B[k])).sort((a, b) => (byCat[b] || 0) - (byCat[a] || 0));
+    const maxSpend = Math.max(1, ...keys.map(k => byCat[k] || 0));
+    catRows = keys.map(k => {
+      const [n, ic] = FIN_OUT[k], v = byCat[k] || 0, b = +B[k] || 0;
+      const r = b ? v / b : v / maxSpend;
+      const st = b && v > b ? 'over' : b && r >= .85 ? 'near' : '';
+      const tip = `${n}: ${eur(v)}${b ? ' von ' + eur(b) + ' Budget' : ''}${nn[k] ? ' · davon nicht nötig: ' + eur(nn[k]) : ''}`;
+      return `<div class="fbar" title="${esc(tip)}" data-fa="filtercat" data-cat="${k}">
+        <div class="fl"><span>${ic} ${esc(n)}</span><span><b>${eur(v)}</b>${b ? ` <span class="meta">von ${eur0(b)}</span>` : ''}</span></div>
+        <div class="meter ${b ? 'budget' : 'share'} ${st}"><i style="width:${Math.min(100, r * 100)}%"></i></div>
+        ${st === 'over' ? `<div class="stt crit">⚠ ${eur(v - b)} über Budget</div>` : st === 'near' ? `<div class="stt warn">● ${Math.round(r * 100)} % des Budgets verbraucht</div>` : ''}</div>`;
+    }).join('') || '<div class="meta">Noch keine Ausgaben in diesem Monat.</div>';
+  }
+  const catCard = `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Nach Kategorie</h2>
+    <button class="btn sm" data-fa="budget">${finBudgetEdit ? 'Fertig' : 'Budgets festlegen'}</button></div>
+    ${finBudgetEdit ? '<div class="meta" style="margin-bottom:8px">Monatliches Limit je Kategorie. Leer lassen = kein Budget.</div>' : ''}${catRows}</div>`;
+  // Verlauf: Ausgaben der letzten 6 Monate (eine Reihe)
+  const months = [5, 4, 3, 2, 1, 0].map(i => new Date(fmon.getFullYear(), fmon.getMonth() - i, 1));
+  const vals = months.map(m => finSums(txOfMonth(mKey(m))).out), vmax = Math.max(1, ...vals);
+  const imax = vals.indexOf(Math.max(...vals));
+  const trend = `<div class="card"><h2>Ausgaben der letzten 6 Monate</h2><div class="cols6">${months.map((m, i) => `
+      <button class="c6 ${i === 5 ? 'cur' : ''}" data-fa="gomonth" data-m="${mKey(m)}" title="${MONL[m.getMonth()]} ${m.getFullYear()}: ${eur(vals[i])}">
+        <span class="cv">${(i === 5 || i === imax) && vals[i] ? eur0(vals[i]) : ''}</span><span class="cb" style="height:${vals[i] / vmax * 100}%"></span></button>`).join('')}</div>
+    <div class="cols6 lbls">${months.map(m => `<span>${MON[m.getMonth()]}</span>`).join('')}</div></div>`;
+  // Buchungen
+  const FILT = { all: 'Alle', out: 'Ausgaben', in: 'Einnahmen', no: 'Nicht nötig', open: 'Offen' };
+  let shown = list.slice();
+  if (finFilter === 'out') shown = shown.filter(t => t.type === 'out');
+  else if (finFilter === 'in') shown = shown.filter(t => t.type === 'in');
+  else if (finFilter === 'no') shown = shown.filter(t => t.need === 'no');
+  else if (finFilter === 'open') shown = shown.filter(t => reflectable(t) && !t.need);
+  else if (finFilter.startsWith('cat:')) shown = shown.filter(t => t.cat === finFilter.slice(4));
+  shown.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  let lastD = '', rows = '';
+  for (const t of shown) {
+    if (t.date !== lastD) { lastD = t.date; rows += `<div class="txd">${esc(fmt(parseD(t.date), { weekday: 'short', day: 'numeric', month: 'short' }))}</div>`; }
+    const [cn, ic] = finCat(t.cat);
+    const badges = [t.recId ? '<span class="tb">↻ Fixkosten</span>' : '',
+      t.need ? `<span class="tb ${t.need}">${NEED[t.need][1]}</span>` : reflectable(t) ? `<span class="tb ask" data-fa="reflect" data-id="${t.id}">? hinterfragen</span>` : '',
+      t.alt && t.alt !== 'none' && +t.save ? `<span class="tb">Alternative: ${eur(t.save)} sparbar</span>` : ''].join('');
+    rows += `<div class="tx" data-fa="edit" data-id="${t.id}"><span class="txi">${ic}</span><div class="txm"><div class="txn">${esc(t.note || cn)}</div><div class="meta">${esc(cn)} ${badges}</div></div>
+      <div class="txa ${t.type === 'in' ? 'in' : ''}">${t.type === 'in' ? '+' : '−'}${eur(t.amount)}</div></div>`;
+  }
+  const catFilt = finFilter.startsWith('cat:') ? `<button class="on" data-fa="filter" data-f="${finFilter}">${esc(finCat(finFilter.slice(4))[0])} ✕</button>` : '';
+  const txCard = `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Buchungen</h2>
+    <div class="seg">${Object.entries(FILT).map(([k, l]) => `<button data-fa="filter" data-f="${k}" class="${finFilter === k ? 'on' : ''}">${l}</button>`).join('')}${catFilt}</div></div>
+    ${rows || '<div class="meta">Keine Buchungen.</div>'}</div>`;
+  // Fixkosten
+  const rec = state.fin.rec.slice().sort((a, b) => b.amount - a.amount);
+  const fixOut = rec.filter(r => r.type === 'out' && !r.paused).reduce((a, r) => a + r.amount, 0);
+  const stale = r => r.type === 'out' && (!r.checked || daysBetween(parseD(r.checked), today()) > 180);
+  const recRows = rec.map(r => `<div class="item fix ${r.paused ? 'paused' : ''}"><span class="txi">${finCat(r.cat)[1]}</span>
+      <div class="txm"><div class="txn">${esc(r.title)} <span class="meta">· am ${r.day}. · ${r.type === 'in' ? 'Einnahme' : esc(finCat(r.cat)[0])}</span></div>
+        <div class="meta">${r.type === 'in' ? '+' : ''}${eur(r.amount)} im Monat · ${eur0(r.amount * 12)} im Jahr${r.paused ? ' · pausiert' : ' · nächste Buchung ' + fmt(parseD(r.next), { day: 'numeric', month: 'short' })}</div>
+        ${stale(r) && !r.paused ? `<div class="stt warn">● Brauchst du das noch? Gibt es eine günstigere Alternative?${r.checked ? ' Zuletzt geprüft ' + fmt(parseD(r.checked), { month: 'short', year: 'numeric' }) + '.' : ''}</div>` : ''}</div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap">${stale(r) && !r.paused ? `<button class="btn sm" data-fa="reccheck" data-id="${r.id}" title="Geprüft: ist noch nötig">✓ Noch nötig</button>` : ''}
+        <button class="btn sm" data-fa="recpause" data-id="${r.id}" title="${r.paused ? 'Wieder buchen' : 'Nicht mehr buchen (z. B. gekündigt)'}">${r.paused ? '▶' : '⏸'}</button>
+        <button class="btn sm" data-fa="recdel" data-id="${r.id}" title="Entfernen (bisherige Buchungen bleiben)">✕</button></div></div>`).join('');
+  const recCard = `<div class="card"><h2>Fixkosten & Daueraufträge</h2>
+    <div class="meta" style="margin-bottom:8px">Werden jeden Monat automatisch gebucht (ab diesem Monat). Feste Ausgaben gehören ins Budget, werden aber nicht einzeln hinterfragt; stattdessen fragt der Planer alle 6 Monate, ob du sie noch brauchst.</div>
+    ${rec.length ? recRows + `<div class="fixsum">Fixe Ausgaben: <b>${eur(fixOut)}</b> im Monat · <b>${eur0(fixOut * 12)}</b> im Jahr</div>` : ''}
+    <div class="addrow recrow">
+      <input type="text" id="rTitle" placeholder="z. B. Miete, Gehalt, Spotify">
+      <input type="text" id="rAmt" inputmode="decimal" placeholder="Betrag €">
+      <select id="rCat">${Object.entries(FIN_OUT).map(([k, [n]]) => `<option value="${k}" ${k === 'abos' ? 'selected' : ''}>${esc(n)}</option>`).join('')}${Object.entries(FIN_IN).map(([k, [n]]) => `<option value="${k}">${esc(n)} (Einnahme)</option>`).join('')}</select>
+      <label class="row" style="gap:4px;flex-wrap:nowrap">am <input type="number" id="rDay" min="1" max="31" value="1" style="width:56px">.</label>
+      <button class="btn pri" data-fa="recadd">Hinzufügen</button></div></div>`;
+  return `<div class="pnav">
+      <button class="btn" data-fa="prev">‹</button><div class="lbl">${label}</div>
+      ${isNow ? '' : '<button class="btn" data-fa="now">Aktuell</button>'}<button class="btn" data-fa="next">›</button>
+      <button class="btn pri" data-fa="new" data-type="out">＋ Ausgabe</button><button class="btn" data-fa="new" data-type="in">＋ Einnahme</button></div>
+    ${tiles}${reflCard}${catCard}${trend}${txCard}${recCard}`;
+}
+
+// „Mein Tag": heute ausgegeben, schnell erfassen, Offenes hinterfragen
+function finDayHTML(dk) {
+  const day = state.fin.tx.filter(t => t.date === dk && t.type === 'out' && !isSaving(t));
+  const sum = day.reduce((a, t) => a + t.amount, 0), open = openReflect().length;
+  return `<h3>Finanzen</h3><div class="finday"><span>${dk === ymd(today()) ? 'Heute' : 'An diesem Tag'} ausgegeben: <b>${eur(sum)}</b>${day.length ? ` <span class="meta">(${day.length}×)</span>` : ''}</span>
+    <button class="btn sm" data-fa="new" data-type="out" data-date="${dk <= ymd(today()) ? dk : ymd(today())}">＋ Ausgabe</button></div>
+    ${open ? `<button class="btn sm ghost" data-fa="reflectnext" style="padding-left:0;color:var(--accent)">${open} Ausgabe${open === 1 ? '' : 'n'} noch hinterfragen ›</button>` : ''}`;
+}
+
+/* ---------- Buchungs-Dialog: erfassen → hinterfragen ---------- */
+let txCtx = null;
+function openTx(tx, opts = {}) {
+  const t = tx ? JSON.parse(JSON.stringify(tx)) : { type: opts.type || 'out', date: ymd(opts.date || today()), amount: 0, cat: opts.type === 'in' ? 'gehalt' : '', note: '' };
+  txCtx = { orig: tx, t, step: opts.step || 1, fromForm: false };
+  drawTx(); if (!dlg.open) dlg.showModal();
+  if (txCtx.step === 1 && !tx) dlg.querySelector('#t_amt')?.focus();
+}
+function collectTx() {
+  const $ = id => dlg.querySelector('#' + id), t = txCtx.t;
+  if (txCtx.step === 1) {
+    t.amount = parseAmt($('t_amt').value); t.note = $('t_note').value.trim(); t.date = $('t_date').value || ymd(today());
+    t.cat = dlg.querySelector('input[name=t_cat]:checked')?.value || t.cat;
+  } else if ($('t_alttext')) { t.altText = $('t_alttext').value.trim(); t.save = parseAmt($('t_save').value); }
+}
+function drawTx() {
+  const { t, orig, step } = txCtx;
+  if (step === 1) {
+    const cats = t.type === 'in' ? FIN_IN : FIN_OUT;
+    if (!cats[t.cat]) t.cat = '';
+    const notes = [...new Set(state.fin.tx.filter(x => x.type === t.type && x.note).map(x => x.note))].slice(-200);
+    const goReflect = t.type === 'out' && !t.recId && t.cat !== 'sparen';
+    dlg.innerHTML = `<form method="dialog" id="txform">
+      <div class="dlg-h"><div class="seg"><button type="button" data-tt="out" class="${t.type === 'out' ? 'on' : ''}">Ausgabe</button><button type="button" data-tt="in" class="${t.type === 'in' ? 'on' : ''}">Einnahme</button></div>
+        ${t.recId ? '<span class="meta">↻ automatisch gebucht (Fixkosten)</span>' : ''}</div>
+      <div class="dlg-b">
+        <div class="amt"><input type="text" id="t_amt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${amtStr(t.amount)}"><span>€</span></div>
+        <div class="frow"><span>Wofür</span><input type="text" id="t_note" list="t_notes" autocomplete="off" placeholder="${t.type === 'in' ? 'z. B. Gehalt Dezember' : 'z. B. Wocheneinkauf, Pizza, Kinokarte'}" value="${esc(t.note)}">
+          <datalist id="t_notes">${notes.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+        <div class="frow" style="align-items:start"><span>Kategorie</span><div class="fcats">${Object.entries(cats).map(([k, [n, ic]]) =>
+          `<label><input type="radio" name="t_cat" value="${k}" ${k === t.cat ? 'checked' : ''}><span>${ic} ${esc(n)}</span></label>`).join('')}</div></div>
+        <div class="frow"><span>Datum</span><input type="date" id="t_date" value="${t.date}"></div>
+        <div class="meta" id="t_err" style="color:var(--warn)"></div>
+      </div>
+      <div class="dlg-f">${orig ? '<button type="button" class="btn danger" data-tx="del">Löschen</button>' : ''}<span class="sp"></span>
+        <button type="button" class="btn" data-tx="cancel">Abbrechen</button>
+        <button type="submit" class="btn pri" id="t_go">${goReflect ? 'Weiter: hinterfragen →' : 'Speichern'}</button></div></form>`;
+    const $ = id => dlg.querySelector('#' + id);
+    // Bekannte Beschreibung → zuletzt benutzte Kategorie vorschlagen
+    $('t_note').addEventListener('change', () => {
+      const last = state.fin.tx.filter(x => x.type === t.type && x.note === $('t_note').value.trim()).at(-1);
+      if (last && !dlg.querySelector('input[name=t_cat]:checked')) { const r = dlg.querySelector(`input[name=t_cat][value="${last.cat}"]`); if (r) r.checked = true; syncGo(); }
+    });
+    const syncGo = () => { const c = dlg.querySelector('input[name=t_cat]:checked')?.value; $('t_go').textContent = t.type === 'out' && !t.recId && c !== 'sparen' ? 'Weiter: hinterfragen →' : 'Speichern'; };
+    dlg.querySelector('.fcats').addEventListener('change', syncGo);
+  } else {
+    const [cn, ic, hint] = finCat(t.cat);
+    const ch = (q, opts, cls = '') => `<div class="choice ${cls}" data-q="${q}">${Object.entries(opts).map(([k, l]) => `<button type="button" data-v="${k}" class="${t[q] === k ? 'on' : ''}">${esc(Array.isArray(l) ? l[0] : l)}</button>`).join('')}</div>`;
+    dlg.innerHTML = `<form method="dialog" id="txform">
+      <div class="dlg-h"><b style="font-size:17px">Kurz hinterfragt</b><span class="sp" style="flex:1"></span><span class="meta">${ic} ${eur(t.amount)}</span></div>
+      <div class="dlg-b">
+        <div class="meta">${esc(t.note || cn)} · ${esc(cn)} · ${esc(fmt(parseD(t.date), { weekday: 'short', day: 'numeric', month: 'short' }))}</div>
+        ${hint ? `<div class="wizbox" style="margin:0">${esc(hint)}</div>` : ''}
+        <div><div class="q">War die Ausgabe nötig?</div>${ch('need', NEED)}</div>
+        <div><div class="q">Gab es eine Alternative?</div>${ch('alt', ALT)}
+          <div id="altmore" class="altmore" ${t.alt && t.alt !== 'none' ? '' : 'hidden'}>
+            <input type="text" id="t_alttext" placeholder="Welche? z. B. selbst kochen, Angebot abwarten, leihen" value="${esc(t.altText || '')}">
+            <label class="row" style="gap:6px;flex-wrap:nowrap"><span class="meta" style="white-space:nowrap">Hätte gespart</span><input type="text" id="t_save" inputmode="decimal" placeholder="0,00" value="${amtStr(t.save)}" style="width:110px"> €</label></div></div>
+        <div><div class="q">Was war der Auslöser? <span class="meta">(optional)</span></div>${ch('trigger', TRIG, 'sm')}</div>
+      </div>
+      <div class="dlg-f">${txCtx.fromForm ? '<button type="button" class="btn" data-tx="back">‹ Zurück</button>' : ''}<span class="sp"></span>
+        ${t.need ? '' : '<button type="button" class="btn" data-tx="later">Später hinterfragen</button>'}
+        <button type="submit" class="btn pri">Speichern</button></div></form>`;
+  }
+  const form = dlg.querySelector('#txform');
+  form.addEventListener('submit', e => { e.preventDefault(); collectTx(); txSubmit(); });
+  form.addEventListener('click', e => {
+    const tt = e.target.closest('[data-tt]');
+    if (tt) { collectTx(); txCtx.t.type = tt.dataset.tt; txCtx.t.cat = ''; drawTx(); dlg.querySelector('#t_amt').focus(); return; }
+    const cb = e.target.closest('.choice button');
+    if (cb) {
+      const q = cb.parentElement.dataset.q, v = cb.dataset.v, t = txCtx.t;
+      t[q] = t[q] === v && q === 'trigger' ? undefined : v;
+      cb.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === t[q]));
+      if (q === 'alt') {
+        const more = dlg.querySelector('#altmore'); more.hidden = v === 'none';
+        if (v === 'skip' && !parseAmt(dlg.querySelector('#t_save').value)) dlg.querySelector('#t_save').value = amtStr(t.amount);
+        if (v === 'none') { dlg.querySelector('#t_save').value = ''; dlg.querySelector('#t_alttext').value = ''; }
+        else dlg.querySelector('#t_alttext').focus();
+      }
+      return;
+    }
+    const a = e.target.closest('[data-tx]')?.dataset.tx; if (!a) return;
+    if (a === 'cancel') return dlg.close();
+    if (a === 'back') { collectTx(); txCtx.step = 1; drawTx(); return; }
+    if (a === 'later') { collectTx(); txCommit(); return; }
+    if (a === 'del') { if (!confirm('Buchung löschen?')) return; state.fin.tx = state.fin.tx.filter(x => x !== txCtx.orig); save(); closeTx(); }
+  });
+}
+function txSubmit() {
+  const t = txCtx.t;
+  if (txCtx.step === 1) {
+    const err = dlg.querySelector('#t_err');
+    if (!(t.amount > 0)) { err.textContent = 'Bitte einen Betrag eingeben.'; dlg.querySelector('#t_amt').focus(); return; }
+    if (!t.cat) { err.textContent = 'Bitte eine Kategorie wählen.'; return; }
+    if (reflectable(t)) { txCtx.step = 2; txCtx.fromForm = true; drawTx(); return; }
+  }
+  txCommit();
+}
+function txCommit() {
+  const t = txCtx.t;
+  if (!reflectable(t)) { delete t.need; delete t.alt; delete t.altText; delete t.save; delete t.trigger; }
+  if (t.alt === 'none') { delete t.altText; delete t.save; }
+  if (txCtx.orig) Object.assign(txCtx.orig, t);
+  else state.fin.tx.push({ id: uid(), ...t });
+  fmon = new Date(parseD(t.date).getFullYear(), parseD(t.date).getMonth(), 1);   // Monat der Buchung zeigen
+  save(); closeTx();
+}
+// Sofort neu zeichnen (das close-Ereignis kommt in Hintergrund-Tabs verzögert)
+function closeTx() { dlg.close(); txCtx = null; if (tab === 'cal' || tab === 'routines' || tab === 'fin') render(); }
+const finTx = id => state.fin.tx.find(x => x.id === id);
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-fa]'); if (!b || tab !== 'fin' && !b.closest('.myday')) return;
+  const a = b.dataset.fa;
+  const go = () => { save(); render(); };
+  switch (a) {
+    case 'new': openTx(null, { type: b.dataset.type || 'out', date: b.dataset.date ? parseD(b.dataset.date) : undefined }); break;
+    case 'edit': openTx(finTx(b.dataset.id)); break;
+    case 'reflect': e.stopPropagation(); openTx(finTx(b.dataset.id), { step: 2 }); break;
+    case 'reflectnext': { const t = openReflect()[0]; if (t) openTx(t, { step: 2 }); break; }
+    case 'prev': case 'next': fmon = new Date(fmon.getFullYear(), fmon.getMonth() + (a === 'prev' ? -1 : 1), 1); render(); break;
+    case 'now': fmon = new Date(today().getFullYear(), today().getMonth(), 1); render(); break;
+    case 'gomonth': fmon = parseD(b.dataset.m + '-01'); render(); break;
+    case 'filter': finFilter = b.dataset.f.startsWith('cat:') ? 'all' : b.dataset.f; render(); break;
+    case 'filtercat': finFilter = 'cat:' + b.dataset.cat; render(); app.querySelector('.tx,.txd')?.closest('.card')?.scrollIntoView({ behavior: 'smooth' }); break;
+    case 'budget': finBudgetEdit = !finBudgetEdit; render(); break;
+    case 'reccheck': { const r = state.fin.rec.find(x => x.id === b.dataset.id); r.checked = ymd(today()); go(); break; }
+    case 'recpause': { const r = state.fin.rec.find(x => x.id === b.dataset.id); r.paused = !r.paused;
+      if (!r.paused && r.next < ymd(today())) { const t = today(); r.next = ymd(monthDay(t.getFullYear(), t.getMonth() + (monthDay(t.getFullYear(), t.getMonth(), r.day) < t ? 1 : 0), r.day)); }
+      go(); break; }
+    case 'recdel': { const r = state.fin.rec.find(x => x.id === b.dataset.id); if (confirm(`„${r.title}" aus den Fixkosten entfernen? Bisherige Buchungen bleiben erhalten.`)) { state.fin.rec = state.fin.rec.filter(x => x !== r); go(); } break; }
+    case 'recadd': {
+      const $ = id => document.getElementById(id);
+      const title = $('rTitle').value.trim(), amount = parseAmt($('rAmt').value), cat = $('rCat').value, day = Math.min(31, Math.max(1, +$('rDay').value || 1));
+      if (!title) return $('rTitle').focus(); if (!(amount > 0)) return $('rAmt').focus();
+      const t = today();
+      state.fin.rec.push({ id: uid(), title, amount, cat, type: FIN_IN[cat] ? 'in' : 'out', day, next: ymd(monthDay(t.getFullYear(), t.getMonth(), day)), checked: ymd(t) });
+      bookRecurring(); go(); document.getElementById('rTitle')?.focus(); break;
+    }
+  }
+});
+app.addEventListener('change', e => {
+  const k = e.target.dataset.budget; if (k === undefined) return;
+  const v = parseAmt(e.target.value); if (v > 0) state.fin.budget[k] = v; else delete state.fin.budget[k];
+  e.target.value = amtStr(state.fin.budget[k]); save();
+});
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && /^r(Title|Amt|Day)$/.test(e.target.id)) app.querySelector('[data-fa=recadd]')?.click(); });
 
 /* ---------- Geführter Fragebogen ---------- */
 const AREA_GUIDE = [
@@ -1756,7 +2158,7 @@ function buildICS() {
 /* Jetzt-Linie aktuell halten */
 setInterval(() => {
   if (dlg.open || document.querySelector('.dragghost,.dragging')) return;
-  if (rollOverChores()) { save(true); if (tab === 'cal' || tab === 'routines') render(); }   // nach Mitternacht
+  if (rollOverChores() | bookRecurring()) { save(true); if (tab === 'cal' || tab === 'routines' || tab === 'fin') render(); }   // nach Mitternacht
   else if (tab === 'cal') renderCal();
 }, 60000);
 addEventListener('keydown', e => {
